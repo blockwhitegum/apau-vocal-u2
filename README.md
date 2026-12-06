@@ -1,5 +1,7 @@
 # APAU U2 vocal diagnosis and evaluation
 
+**English** | [简体中文](README.zh-CN.md)
+
 This standalone package implements the 100-point U2 rubric with the APAU v3.1 and MU v2.6 scoring stages. It uses Python 3.10 or later with the packages in `requirements.txt`. Evaluation, DSP analysis, and baseline runs work offline. [Design specification](DESIGN_U2.md)
 
 ## CLI quickstart
