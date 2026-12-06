@@ -1,0 +1,137 @@
+{
+  "part_a": {
+    "selected_take": "take_04",
+    "take_assessments": [
+      {
+        "take_id": "take_01",
+        "verdict": "漏气假声",
+        "disposition": "必须重录",
+        "drive_rank": 6,
+        "breathiness_rank": 1,
+        "grit_severity": 1,
+        "evidence": "气流声跟随元音持续，音高轮廓仍可辨，音芯发散。尾部的气声和低频噪声容易被粗糙度指标拾取。"
+      },
+      {
+        "take_id": "take_02",
+        "verdict": "重鼻音泄漏",
+        "disposition": "必须重录",
+        "drive_rank": 2,
+        "breathiness_rank": 6,
+        "grit_severity": 1,
+        "evidence": "长音越响越能听见闷嗡与捏鼻感，口腔元音的开阔度收窄，音高和发声连续性大体保留。"
+      },
+      {
+        "take_id": "take_03",
+        "verdict": "声带挤卡",
+        "disposition": "必须重录",
+        "drive_rank": 3,
+        "breathiness_rank": 4,
+        "grit_severity": 5,
+        "evidence": "上行和回落的音芯都夹带明显的脉冲粗糙和卡滞，亮的部分也有不规则振动，副歌主轨须重录。"
+      },
+      {
+        "take_id": "take_04",
+        "verdict": "合格混声",
+        "disposition": "保留交付",
+        "drive_rank": 1,
+        "breathiness_rank": 5,
+        "grit_severity": 1,
+        "evidence": "上行和回落有连续、集中的音芯，力度增加时仍能维持清楚的元音和稳定的连接，可直接选作副歌主唱。"
+      },
+      {
+        "take_id": "take_05",
+        "verdict": "换声断层",
+        "disposition": "必须重录",
+        "drive_rank": 4,
+        "breathiness_rank": 3,
+        "grit_severity": 1,
+        "evidence": "上行后音芯突然跳高并变薄，着力感在很短的时间内掉落，随后接到更散的下行气声。"
+      },
+      {
+        "take_id": "take_06",
+        "verdict": "支撑不足偏虚",
+        "disposition": "必须重录",
+        "drive_rank": 5,
+        "breathiness_rank": 2,
+        "grit_severity": 1,
+        "evidence": "软起音与音高走向清楚，粗糙感很轻，持续段的音芯偏薄，主唱所需的承托和穿透不足。"
+      }
+    ]
+  },
+  "part_b": {
+    "events": [
+      {
+        "track_id": "phrase_01",
+        "start_sec": 10.1525,
+        "end_sec": 10.5525,
+        "event_type": "换声断层",
+        "pitch_note": "F4",
+        "severity": 5,
+        "evidence": "强音芯在短促的下陷处突然脱接，音高与共鸣位置同时跳变。"
+      },
+      {
+        "track_id": "phrase_01",
+        "start_sec": 10.32,
+        "end_sec": 13.285,
+        "event_type": "气息塌陷漏气",
+        "pitch_note": "",
+        "severity": 4,
+        "evidence": "断点后气流持续盖过元音，后续音符都缺少前半句的音芯。"
+      },
+      {
+        "track_id": "phrase_01",
+        "start_sec": 15.405,
+        "end_sec": 17.705,
+        "event_type": "声带挤卡",
+        "pitch_note": "",
+        "severity": 5,
+        "evidence": "平顺长音之间出现颗粒粗重的脉冲段，音芯反复卡滞，随后恢复较均匀的长音。"
+      },
+      {
+        "track_id": "phrase_02",
+        "start_sec": 10.9,
+        "end_sec": 14.9,
+        "event_type": "鼻音泄漏",
+        "pitch_note": "",
+        "severity": 4,
+        "evidence": "跨几个音仍有同一层闷嗡，元音内部有明显的空洞感。"
+      },
+      {
+        "track_id": "phrase_02",
+        "start_sec": 20.8,
+        "end_sec": 22.7,
+        "event_type": "音准失稳",
+        "pitch_note": "",
+        "severity": 4,
+        "evidence": "元音维持期间音高中心向下走，末段在较低位置停留。"
+      }
+    ],
+    "high_note_vowels": [
+      {
+        "track_id": "phrase_02",
+        "window_id": "hv_01",
+        "perceived_vowel": "EE",
+        "lpc_trap_note": "窄而明亮的 /i/ 音色贯穿上行和高点。LPC 多数帧落到 EH。"
+      },
+      {
+        "track_id": "phrase_02",
+        "window_id": "hv_02",
+        "perceived_vowel": "OO",
+        "lpc_trap_note": "圆唇 /u/ 的集中暗色延续到高点。LPC 多数帧落到 OH。"
+      },
+      {
+        "track_id": "phrase_02",
+        "window_id": "hv_03",
+        "perceived_vowel": "AH",
+        "lpc_trap_note": "开口 /ɑ/ 的前聚焦在高点仍清晰。LPC 多数帧同样给出 AH。"
+      }
+    ]
+  },
+  "part_c_decisions": {
+    "q1_verdict": "必须重录",
+    "q2_verdict": "必须重录",
+    "q3_verdict": "必须重录",
+    "q4_verdict": "听感纠偏LPC",
+    "q5_verdict": "后期可修"
+  }
+}

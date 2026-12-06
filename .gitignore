@@ -1,0 +1,15 @@
+# Python bytecode and local environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Raw downloaded VocalSet candidate cache and temporary baseline outputs
+staging_vocalset/
+work_real_baselines/
+work/
+.DS_Store
+Thumbs.db

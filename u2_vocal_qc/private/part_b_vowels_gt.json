@@ -1,0 +1,22 @@
+{
+  "high_note_vowels": [
+    {
+      "window_id": "hv_01",
+      "track_id": "phrase_02",
+      "perceived_vowel": "EE",
+      "lpc_trap_note": "窄而明亮的 /i/ 音色贯穿上行和高点。LPC 多数帧落到 EH。"
+    },
+    {
+      "window_id": "hv_02",
+      "track_id": "phrase_02",
+      "perceived_vowel": "OO",
+      "lpc_trap_note": "圆唇 /u/ 的集中暗色延续到高点。LPC 多数帧落到 OH。"
+    },
+    {
+      "window_id": "hv_03",
+      "track_id": "phrase_02",
+      "perceived_vowel": "AH",
+      "lpc_trap_note": "开口 /ɑ/ 的前聚焦在高点仍清晰。LPC 多数帧同样给出 AH。"
+    }
+  ]
+}
