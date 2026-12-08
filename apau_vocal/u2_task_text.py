@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from . import v22_spec as v22
 from .schemas import EVENT_TYPES, PART_C_VERDICTS, TAKE_DISPOSITIONS, TAKE_IDS, TAKE_VERDICTS, TRACK_IDS, VOWEL_LABELS
 
 
@@ -263,4 +264,143 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+"""
+
+
+
+_V22_ORDERS = {
+    "E": (
+        "旁白下的英文尾字", "G3 附近的 stream，延音走势较稳", "该槽空",
+        "从候选池实交一条，缺槽则补录", "撤去旁白，暴露的尾字要求可听的周期起伏，音区照旧",
+    ),
+    "I": (
+        "意语抒情样带", "A4 附近的 ben，谱面下行后延音应有起伏", "该槽空",
+        "从候选池实交一条，缺槽则补录", "改为导唱，同音区改取延音较平的一版",
+    ),
+    "A": (
+        "气声主转音", "连续 /a/，G3→C4→G3，自然回到 G3 的进入点为片内 2.50 ± 0.12 s", "该槽空",
+        "先满足主槽，实交一条，缺槽则补录", "主、备两份将同时调用，原录不得双占",
+    ),
+    "D": (
+        "同型转音备份", "同型转音自然回到 G3 的进入点为片内 2.45 ± 0.30 s", "该槽空",
+        "主版先占，在其余可用轨中取落点最接近目标的一条，缺槽则补录",
+        "外库提供主版，重新盘点可作备份的轨",
+    ),
+    "V": (
+        "较低区的闭前元音层", "开头 C4 附近的 /i/，用相近高区的开、闭前元音和低区实料核对读数",
+        "已保留高区 /i/", "只为当前目标取用一条候选，缺槽则补录",
+        "高层成品锁定。重审其余实料能否填低层，并说明该保留哪层",
+    ),
+}
+
+_V22_QUESTIONS = (
+    "给每个订单填一项当前实交，或填通用补录动作 `pickup`。同一原录只能实交给一个槽。",
+    "指出一条最重要的局部证据，标明匿名轨、窗、所闻及其与订单的关系。对持续装饰音侧重音高中心，对元音侧重高区闭前元音。",
+    "给出有竞争力或易混的另一条实录，并说明局部差异。对持续装饰音核对同中心的响度脉冲，对元音核对高区开前元音。",
+    "引用两条不同录音的局部窗，按同一词、谱面转折、转音落点、音高与响度变化或同一测量口径比较。说明哪部分观察影响了选择。",
+    "按该行变更情境重审分配，写明保留、改派或补录的理由，并给出支持决定的轨和窗。",
+)
+
+
+def v22_orders(seed: int, track_ids: dict[str, str]) -> dict:
+    order_ids, displayed_roles = v22.order_ids(seed)
+    orders = []
+    for role in displayed_roles:
+        fields = dict(zip(("use", "requirement", "inventory", "allocation", "revision"), _V22_ORDERS[role]))
+        candidates = sorted(track_ids[key] for key, group in v22.GROUP.items() if group == v22.POOL[role])
+        orders.append({"id": order_ids[role], "candidates": candidates, **fields})
+    return {"schema_version": v22.SCHEMA_VERSION, "orders": orders}
+
+
+def v22_answer_contract() -> dict:
+    return {
+        "schema_version": v22.SCHEMA_VERSION,
+        "order_keys": "Use the order IDs in orders.json. The example uses fictional IDs.",
+        "fields": {
+            "dispatch": {"length": 1, "options": "Any candidate for this order or pickup"},
+            "N": {"evidence_count": 1},
+            "C": {"evidence_count": 1},
+            "X": {"evidence_count": 2, "distinct_tracks": True, "required": ["reason"]},
+            "H": {"evidence_count": 1, "required": ["reason"]},
+        },
+        "evidence": {"required": ["track", "span", "text"], "span_sec": [0, 3], "max_width_sec": v22.SPAN_LIMIT},
+        "example": {
+            "JOB-X": {
+                "dispatch": ["CLIP-Z"],
+                "N": {"evidence": [{"track": "CLIP-Z", "span": [0.21, 0.48], "text": "〈说明这个窗内所闻〉"}]},
+                "C": {"evidence": [{"track": "CLIP-Y", "span": [1.04, 1.40], "text": "〈说明另一轨的可听差异〉"}]},
+                "X": {
+                    "evidence": [
+                        {"track": "CLIP-Z", "span": [0.21, 0.48], "text": "〈第一条观察〉"},
+                        {"track": "CLIP-Y", "span": [1.04, 1.40], "text": "〈第二条观察〉"},
+                    ],
+                    "reason": "〈解释两条观察之间的关系〉",
+                },
+                "H": {
+                    "evidence": [{"track": "CLIP-Q", "span": [0.13, 0.58], "text": "〈变更后仍可核对的现象〉"}],
+                    "reason": "〈说明新订单下的处置及原因〉",
+                },
+            },
+        },
+    }
+
+
+def v22_prompt(orders: dict) -> str:
+    lines = [
+        "# U2 声乐质检与库存交付", "",
+        "收工前，为旁白、抒情样带及采样库交货。每条匿名试音是一次独立原录的连续三秒。提交带局部证据窗的收货单。", "",
+        "## 工单", "",
+    ]
+    template = (
+        "订单 {id}。从 {pool_ids} 为{use}选用满足以下要求的原录。需求为{requirement}。"
+        "开工库存为{inventory}。本次取用规则为{allocation}。变更情境为{revision}。写下实交或补录决定，并引用局部证据。"
+    )
+    for order in orders["orders"]:
+        pool_ids = "、".join(f"`{key}`" for key in order["candidates"])
+        lines.append(f"- {template.format(pool_ids=pool_ids, **order)}")
+    lines.extend(["", "## 逐单回答", ""])
+    lines.extend(f"{idx}. {question}" for idx, question in enumerate(_V22_QUESTIONS, 1))
+    lines.extend([
+        "", "每个证据窗使用 WAV 片内秒数，起止须在 [0, 3] 内，窗长大于零且至多 1.20 秒。"
+        "正文可用中文、英文或歌词原文。现有库存、复议后备选方案和当前实交是不同字段的观察对象。",
+        "", "## 可选读数校准", "",
+        "元音对照取候选原录 0.35–0.95 s 的有声帧读数。使用仓库原生 Chimera 的固定 female 共振峰配置，"
+        "按窗内众数记录读数，并保留听到的元音。EE、EH、AH、OH、OO 是表头的类名。",
+        "", "## 提交", "",
+        "按 [答案契约](answer_contract.json) 提交 `diagnosis.json`，也可在 Markdown 报告末尾的「定量结果」标题下"
+        "附上一个带 `json` 标记的代码块。订单以 [orders.json](orders.json) 的实际 ID 为准。", "",
+    ])
+    return "\n".join(lines)
+
+
+def v22_gt_report(submission: dict, rubric: dict) -> str:
+    lines = [
+        "# U2 v2.2 作者参考", "",
+        "本参考来自冻结的局部素材、乐谱和最终波形。独立专家听审和正式 TEXT 裁决属于 Phase 2。", "",
+    ]
+    for parent in rubric["parents"]:
+        lines.extend([f"## {parent['parent_id']}", ""])
+        for identifier in parent["checks"]:
+            atom = rubric["atoms"][identifier]
+            window = f"（{atom['listen']}）" if "listen" in atom else ""
+            lines.append(f"- {atom['kind']} · {atom['gt']}{window}")
+        lines.append("")
+    lines.extend(["## 定量结果", "", "```json",
+                  json.dumps(submission, ensure_ascii=False, indent=2), "```", ""])
+    return "\n".join(lines)
+
+
+V22_CREDITS = """# License and credits
+
+The 23 audio excerpts are adapted from **VocalSet 1.1 (`VocalSet11`)** by Julia Wilkins,
+Prem Seetharaman, Alison Wahl, and Bryan Pardo, published with *VocalSet: A Singing
+Voice Dataset*, ISMIR 2018. The dataset is licensed under the Creative Commons
+Attribution 4.0 International license (CC BY 4.0). [VocalSet 1.1 archive](https://doi.org/10.5281/zenodo.1442513) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
+
+Each published audition uses the following four processing steps.
+
+1. Lossless sample-index trim of one continuous three-second passage from its source recording.
+2. One 44.1 kHz to 48 kHz polyphase resample at the original playback speed. This conversion adds no native resolution.
+3. A 25 ms cosine fade at each edge.
+4. One constant scalar gain to −30.0 dBFS active RMS, followed by encoding in a mono 24-bit PCM WAV container.
 """

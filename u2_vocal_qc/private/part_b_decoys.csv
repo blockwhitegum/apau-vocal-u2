@@ -1,7 +1,0 @@
-track_id,start_sec,end_sec,decoy_type
-phrase_01,0.0,4.75,normal_vibrato
-phrase_01,4.75,5.45,release_decay
-phrase_01,19.725,23.025,soft_pianissimo
-phrase_01,23.025,23.725,release_decay
-phrase_02,0.0,4.9,oral_forward
-phrase_02,15.45,19.65,oral_forward

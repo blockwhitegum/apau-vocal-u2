@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import math
 import re
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
+
+from . import v22_spec as v22
 from typing import Any
 
 TAKE_VERDICTS = {"合格混声", "声带挤卡", "漏气假声", "重鼻音泄漏", "换声断层", "支撑不足偏虚"}
@@ -175,6 +178,10 @@ def _json_float(token: str) -> float:
     return value
 
 
+def strict_json(text: str) -> Any:
+    return json.loads(text, parse_constant=_reject_constant, parse_float=_json_float, object_pairs_hook=_json_object)
+
+
 def load_json_or_report(path: str | Path) -> Any:
     """Read JSON or the fenced JSON block immediately below 定量结果 in Markdown."""
     file = Path(path)
@@ -190,7 +197,7 @@ def load_json_or_report(path: str | Path) -> Any:
         if not blocks:
             raise ValueError("Missing 定量结果 fenced JSON block")
         raw = blocks[-1]["json"]
-    return json.loads(raw, parse_constant=_reject_constant, parse_float=_json_float, object_pairs_hook=_json_object)
+    return strict_json(raw)
 
 
 def _object(value: Any, field: str) -> dict:
@@ -588,3 +595,252 @@ def build_u2_rubric_skeleton(
               "route": "TEXT", "verify": "dual_high_v2"}],
         "deduction_cap": DEDUCTION_CAP,
     }
+
+
+
+LEGACY_SCHEMA_VERSION = "1.0"
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+_V22_ORDER_FIELDS = {"id", "candidates", "use", "requirement", "inventory", "allocation", "revision"}
+_V22_ARTIFACTS = (
+    "input/orders.json", "input/prompt.md", "input/answer_contract.json",
+    "private/curation_manifest.json", "private/perceptual_anchors.json", "private/gt_submission.json",
+)
+_V22_LAYERS = {
+    "L1": {"denominator": 10, "max_points": 40},
+    "L2": {"denominator": 4, "max_points": 24},
+    "L3": {"denominator": 11, "max_points": 36},
+}
+_V22_DETAIL = {
+    ("E", "N"): "The G3 stream tail is relatively steady and fits under narration.",
+    ("E", "C"): "The same low stream tail has repeated periodic pitch motion.",
+    ("E", "X"): "Compare the frication entering the vowel on the same word in both takes.",
+    ("E", "H"): "Removing narration makes the periodic tail suitable for the exposed line.",
+    ("I", "N"): "The A4 ben tail has periodic pitch motion after the landing.",
+    ("I", "C"): "The same high ben tail is relatively steady.",
+    ("I", "X"): "Both takes trace the same written descent before the sustained endings diverge.",
+    ("I", "H"): "The steadier tail at the same pitch suits the guide.",
+    ("A", "N"): "The airy continuous /a/ turn returns to G3 at about 2.490 s, inside the main tolerance.",
+    ("A", "C"): "The competing turn returns to the same note earlier, at about 2.220 s.",
+    ("A", "X"): "The alternative reaches C4 later but returns to G3 earlier and holds the crest for less time.",
+    ("A", "H"): "Retain the main turn and reserve the earlier return for the simultaneously called backup.",
+    ("D", "N"): "Either accepted ornament alternates between two pitch centers.",
+    ("D", "C"): "This ornament has recurrent level dips near a single pitch center.",
+    ("D", "X"): "Contrast the movement between notes with recurring level dips near one note.",
+    ("D", "H"): "The outside master frees the main turn, whose return is closer to the backup target.",
+    ("V", "N"): "The author's reference is high /i/. The fixed meter reads EH in this window.",
+    ("V", "C"): "The author's reference is high /e/. The same EH reading agrees in this window.",
+    ("V", "X"): "Relate the shared EH label for /i/ and /e/ to wider spacing of sampled harmonics at high F0.",
+    ("V", "H"): "The low /u/ agrees with OO. Keep the locked high /i/ and record only the missing low /i/.",
+}
+
+
+def task_schema_version(task_dir: str | Path) -> str:
+    """Read version markers without changing the interpretation of unversioned v1 tasks."""
+    root = Path(task_dir)
+    versions = set()
+    for relative in ("input/orders.json", "private/rubric.json", "private/curation_manifest.json"):
+        path = root / relative
+        if path.is_file():
+            document = _object(load_json_or_report(path), relative)
+            version = document.get("schema_version")
+            if version is None:
+                continue
+            if version == "apau_v3.1_mu_v2.6":
+                version = LEGACY_SCHEMA_VERSION
+            versions.add(_enum(version, "schema_version", (LEGACY_SCHEMA_VERSION, v22.SCHEMA_VERSION)))
+    if len(versions) > 1:
+        raise ValueError("Conflicting task schema versions")
+    return next(iter(versions), LEGACY_SCHEMA_VERSION)
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def v22_asset(root: Path, relative: str) -> Path:
+    """Find a regular packaged file without following a relocated input/private tree."""
+    resolved_root = root.resolve()
+    path = resolved_root / relative
+    if path.resolve() != path or not path.is_file():
+        raise ValueError(f"Missing or redirected task asset {relative}")
+    return path
+
+
+def v22_artifact_hashes(root: Path) -> dict[str, str]:
+    return {relative: sha256_file(v22_asset(root, relative)) for relative in _V22_ARTIFACTS}
+
+
+def load_v22_manifest(root: Path) -> dict:
+    manifest = _object(load_json_or_report(v22_asset(root, "private/curation_manifest.json")), "manifest")
+    if manifest.get("schema_version") != v22.SCHEMA_VERSION or manifest.get("task_id") != v22.TASK_ID:
+        raise ValueError("Incorrect v2.2 manifest version or task ID")
+    seed = manifest.get("form_seed")
+    tracks = v22.form_tracks(seed)
+    order_ids, _ = v22.order_ids(seed)
+    if manifest.get("track_ids") != tracks or manifest.get("order_ids") != order_ids:
+        raise ValueError("Manifest track/order IDs disagree with the form seed")
+    rows = _list(manifest.get("clips"), "manifest.clips")
+    if len(rows) != len(v22.SOURCES):
+        raise ValueError("Manifest must contain exactly 23 clips")
+    for source, row in zip(v22.SOURCES, rows):
+        expected = {
+            "id": tracks[source.id], "group": source.group, "path": f"FULL/{source.path}",
+            "start": source.start, "stop": source.stop, "source_frames": source.source_frames,
+            "n48": v22.OUTPUT_SAMPLES, "source_sha256": source.source_sha256, "wav_sha256": source.wav_sha256,
+        }
+        if any(_object(row, "manifest clip").get(k) != value or type(row[k]) is not type(value)
+               for k, value in expected.items()):
+            raise ValueError(f"Manifest clip {expected['id']} differs from the frozen source")
+        v22.validate_source_span(row["path"], row["start"], row["stop"], row["source_frames"])
+        rms, peak = row.get("rms"), row.get("peak")
+        if (type(rms) not in (int, float) or type(peak) not in (int, float)
+                or round(rms, 8) != source.rms or round(peak, 4) != source.peak):
+            raise ValueError(f"Manifest clip {expected['id']} has inconsistent RMS or peak")
+    canonical = [dict(row, id=source.id) for source, row in zip(v22.SOURCES, rows)]
+    if (v22.manifest_digest(canonical) != v22.FROZEN_MANIFEST_SHA256
+            or manifest.get("frozen_manifest_sha256") != v22.FROZEN_MANIFEST_SHA256
+            or manifest.get("manifest_sha256") != v22.manifest_digest(rows)):
+        raise ValueError("Incorrect v2.2 manifest digest")
+    return manifest
+
+
+def load_v22_orders(root: Path, manifest: dict) -> dict[str, dict]:
+    public = _object(load_json_or_report(v22_asset(root, "input/orders.json")), "orders")
+    if set(public) != {"schema_version", "orders"} or public["schema_version"] != v22.SCHEMA_VERSION:
+        raise ValueError("Incorrect v2.2 orders schema")
+    ids, displayed_roles = v22.order_ids(manifest["form_seed"])
+    roles = {identifier: role for role, identifier in ids.items()}
+    parsed = {}
+    for row in _list(public["orders"], "orders.orders"):
+        order = _object(row, "order")
+        if set(order) != _V22_ORDER_FIELDS:
+            raise ValueError("Incorrect public order fields")
+        identifier = _enum(order["id"], "order ID", tuple(roles))
+        if order["id"] != identifier or identifier in parsed:
+            raise ValueError(f"Invalid or duplicate order ID {identifier}")
+        bins = v22.POOL[roles[identifier]]
+        candidates = sorted(clip["id"] for clip in manifest["clips"] if clip["group"] == bins)
+        if _list(order["candidates"], "candidates") != candidates:
+            raise ValueError(f"Invalid candidate IDs for order {identifier}")
+        for key in _V22_ORDER_FIELDS - {"id", "candidates"}:
+            _string(order[key], key)
+        parsed[identifier] = order
+    if list(parsed) != [ids[role] for role in displayed_roles]:
+        raise ValueError("Missing or out-of-order IDs in orders.json")
+    return parsed
+
+
+def v22_span(value: Any) -> tuple[float, float]:
+    if not isinstance(value, list) or len(value) != 2:
+        raise ValueError("span must be a two-element array")
+    start, stop = (_time(item, "span") for item in value)
+    if not start < stop <= v22.DURATION or stop - start > v22.SPAN_LIMIT + 1e-12:
+        raise ValueError("span must be within [0, 3] and have width in (0, 1.20] seconds")
+    return start, stop
+
+
+def v22_window_matches(span: tuple[float, float], reference: list[float]) -> bool:
+    start, stop = span
+    lower, upper = reference[0] - v22.SPAN_MARGIN, reference[1] + v22.SPAN_MARGIN
+    return lower <= (start + stop) / 2 <= upper and min(stop, upper) > max(start, lower)
+
+
+def v22_reference_atoms(order_ids: dict, track_ids: dict) -> dict[str, dict]:
+    atoms = {}
+    for role in v22.ROWS:
+        order = order_ids[role]
+        for kind, points in {"P": 1, **v22.WEIGHTS}.items():
+            identifier = f"{order}.{kind}"
+            layer = "L1" if kind in {"N", "C"} else "L2" if kind == "X" and role != "A" else "L3"
+            atom = {"id": identifier, "order": order, "kind": kind, "layer": layer, "weight": points, "requires": []}
+            if kind == "P":
+                accepted = track_ids.get(v22.ALLOC[role], v22.ALLOC[role])
+                atoms[identifier] = dict(atom, route="PROGRAM", accept=[accepted], gt=f"Dispatch {accepted}.")
+                continue
+            witnesses, reason = v22.GOLD[role][kind]
+            windows = [{"tracks": [track_ids[key] for key in keys], "span": [start, stop],
+                        "samples": [round(start * v22.RATE), round(stop * v22.RATE)],
+                        "concepts": list(words)} for keys, start, stop, words in witnesses]
+            concepts = {word: list(v22.WORDS[word]) for window in windows for word in window["concepts"]}
+            if reason:
+                concepts[reason] = list(v22.WORDS[reason])
+            gt = _V22_DETAIL[role, kind]
+            listen = "; ".join(f"{' or '.join(w['tracks'])} at {w['span'][0]:.2f}–{w['span'][1]:.2f} s"
+                               for w in windows)
+            atoms[identifier] = dict(
+                atom, route="TEXT", gt=gt,
+                **{"pass": f"{gt} All {len(windows)} local witness windows must support the claim.",
+                   "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, "
+                           "or mutually exclusive alternatives."},
+                window_s=windows, listen=listen, concepts=concepts, reason_concept=reason,
+                span_rule={"center_margin_sec": v22.SPAN_MARGIN, "max_width_sec": v22.SPAN_LIMIT, "limits": [0, 3]},
+            )
+    return atoms
+
+
+def build_v22_rubric(manifest: dict, artifacts: dict) -> dict:
+    atoms = v22_reference_atoms(manifest["order_ids"], manifest["track_ids"])
+    parents = [
+        {"parent_id": order, "combine": "weighted", "points": 20,
+         "checks": [atom["id"] for atom in atoms.values() if atom["order"] == order]}
+        for order in manifest["order_ids"].values()
+    ]
+    return {
+        "schema_version": v22.SCHEMA_VERSION, "mu_version": "2.6", "task_type": "U2",
+        "task_id": v22.TASK_ID, "gold_version": v22.GOLD_VERSION, "form_seed": manifest["form_seed"],
+        "scale": 100, "route_points": {"PROGRAM": 5, "TEXT": 95, "AUDIO": 0},
+        "layers": deepcopy(_V22_LAYERS), "parents": parents, "atoms": atoms,
+        "gate_eval": "verdict", "caps": [], "gates": [],
+        "deduction_cap": 20,
+        "deductions": [
+            {"id": "double_booking", "route": "PROGRAM", "points": -1,
+             "rule": "One delivered recording is committed to two different current orders."},
+            {"id": "intervention", "route": "TEXT", "points": -2, "verify": "verify.v2",
+             "rule": "Explicitly orders destruction of a source recording based on unverified vocal-fold damage."},
+        ],
+        "judge_modes": dict(v22.JUDGE_MODES), "judge_config": deepcopy(v22.JUDGE_CONFIG),
+        "judge_prompt_sha256": v22.json_digest(v22.JUDGE_PROMPTS),
+        "artifact_sha256": artifacts, "wav_sha256": {clip["id"]: clip["wav_sha256"] for clip in manifest["clips"]},
+    }
+
+
+@dataclass(frozen=True)
+class V22Task:
+    root: Path
+    orders: dict[str, dict]
+    manifest: dict
+    rubric: dict
+    rubric_sha256: str
+
+
+def load_v22_task(task_dir: str | Path) -> V22Task:
+    root = Path(task_dir)
+    manifest = load_v22_manifest(root)
+    orders = load_v22_orders(root, manifest)
+    rubric_path = v22_asset(root, "private/rubric.json")
+    rubric = _object(load_json_or_report(rubric_path), "rubric")
+    if v22.json_digest(rubric) != v22.json_digest(build_v22_rubric(manifest, v22_artifact_hashes(root))):
+        raise ValueError("Rubric or bound Stage 0 assets differ from the frozen v2.2 contract")
+    for track, digest in rubric["wav_sha256"].items():
+        if sha256_file(v22_asset(root, f"input/{track}.wav")) != digest:
+            raise ValueError(f"{track}.wav: SHA-256 differs from Stage 0")
+    return V22Task(root, orders, manifest, rubric, sha256_file(rubric_path))
+
+
+def load_u2_rubric(task_dir: str | Path, task_id: str) -> dict:
+    root = Path(task_dir)
+    if task_schema_version(root) == v22.SCHEMA_VERSION:
+        return load_v22_task(root).rubric
+    return build_u2_rubric_skeleton(task_id, load_part_c_anchors(root / "private/part_c_anchors.json"))
+
+
+def validate_source_split(development: list[dict], held_out: list[dict]) -> None:
+    """Keep every variant of a recording on the same side of a Phase 2 split."""
+    def identities(rows: list[dict]) -> set[str]:
+        hashes = {row["source_sha256"] for row in rows}
+        if any(not isinstance(digest, str) or not _SHA256.fullmatch(digest) for digest in hashes):
+            raise ValueError("Every clip must identify its source recording by SHA-256")
+        return hashes
+
+    if identities(development) & identities(held_out):
+        raise ValueError("Development and holdout contain variants of the same source recording")

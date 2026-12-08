@@ -1,188 +1,375 @@
-# 副歌主唱验收与返录单
+# U2 v2.2 作者参考
 
-## Part A · 主轨与备用素材
+本参考来自冻结的局部素材、乐谱和最终波形。独立专家听审和正式 TEXT 裁决属于 Phase 2。
 
-交付 `take_04`。在相近电平监听，上行仍有清晰音芯，回落接续自然，元音没有被推力压扁。以这条的音量、元音和过区动作作为返录参考。
+## J7924
 
-| Take | 判定 | 处置 | 推力 | 气声 | 挤卡严重度 | 监听依据 |
-| --- | --- | --- | ---: | ---: | ---: | --- |
-| `take_01` | 漏气假声 | 必须重录 | 6 | 1 | 1 | 气流声跟随元音持续，音高轮廓仍可辨，音芯发散。尾部的气声和低频噪声容易被粗糙度指标拾取。 |
-| `take_02` | 重鼻音泄漏 | 必须重录 | 2 | 6 | 1 | 长音越响越能听见闷嗡与捏鼻感，口腔元音的开阔度收窄，音高和发声连续性大体保留。 |
-| `take_03` | 声带挤卡 | 必须重录 | 3 | 4 | 5 | 上行和回落的音芯都夹带明显的脉冲粗糙和卡滞，亮的部分也有不规则振动，副歌主轨须重录。 |
-| `take_04` | 合格混声 | 保留交付 | 1 | 5 | 1 | 上行和回落有连续、集中的音芯，力度增加时仍能维持清楚的元音和稳定的连接，可直接选作副歌主唱。 |
-| `take_05` | 换声断层 | 必须重录 | 4 | 3 | 1 | 上行后音芯突然跳高并变薄，着力感在很短的时间内掉落，随后接到更散的下行气声。 |
-| `take_06` | 支撑不足偏虚 | 必须重录 | 5 | 2 | 1 | 软起音与音高走向清楚，粗糙感很轻，持续段的音芯偏薄，主唱所需的承托和穿透不足。 |
+- P · Dispatch T14.
+- N · The G3 stream tail is relatively steady and fits under narration.（T14 at 1.69–2.57 s）
+- C · The same low stream tail has repeated periodic pitch motion.（T21 at 1.69–2.57 s）
+- X · Compare the frication entering the vowel on the same word in both takes.（T14 at 1.38–1.58 s; T21 at 1.32–1.52 s）
+- H · Removing narration makes the periodic tail suitable for the exposed line.（T21 at 1.69–2.57 s）
 
-`take_06` 的虚来自音芯偏弱、承托偏轻。提高监听增益后仍可听到轻声的连续音高。`take_01` 则从元音本体就能听到持续漏风。`take_05` 的异常集中在音芯突变的一瞬，前后再各有相对稳定的音高，返录时重点连练换区。
+## J7945
 
-## Part B · 时序与高音窗
+- P · Dispatch T02.
+- N · The A4 ben tail has periodic pitch motion after the landing.（T02 at 1.74–2.45 s）
+- C · The same high ben tail is relatively steady.（T11 at 1.74–2.45 s）
+- X · Both takes trace the same written descent before the sustained endings diverge.（T02 at 0.98–1.56 s; T11 at 1.00–1.62 s）
+- H · The steadier tail at the same pitch suits the guide.（T11 at 1.74–2.45 s）
 
-| 音轨 | 时间（秒） | 事件 | 音名 | 严重度 | 监听依据 |
-| --- | ---: | --- | --- | ---: | --- |
-| `phrase_01` | 10.152–10.553 | 换声断层 | F4 | 5 | 强音芯在短促的下陷处突然脱接，音高与共鸣位置同时跳变。 |
-| `phrase_01` | 10.320–13.285 | 气息塌陷漏气 | — | 4 | 断点后气流持续盖过元音，后续音符都缺少前半句的音芯。 |
-| `phrase_01` | 15.405–17.705 | 声带挤卡 | — | 5 | 平顺长音之间出现颗粒粗重的脉冲段，音芯反复卡滞，随后恢复较均匀的长音。 |
-| `phrase_02` | 10.900–14.900 | 鼻音泄漏 | — | 4 | 跨几个音仍有同一层闷嗡，元音内部有明显的空洞感。 |
-| `phrase_02` | 20.800–22.700 | 音准失稳 | — | 4 | 元音维持期间音高中心向下走，末段在较低位置停留。 |
+## J6240
 
-`phrase_01` 约 10.303 秒处，断层前的音高中心为 344.9 Hz（F4），断后立即落入 191.8 Hz 左右（G3）。标注音名取断层前的稳定音。第一乐句的音高摆动有规律，末端按包络收声。末句虽轻，元音的形状和音高仍有连续性，留其渐弱。
+- P · Dispatch T05.
+- N · The airy continuous /a/ turn returns to G3 at about 2.490 s, inside the main tolerance.（T05 at 2.32–2.73 s）
+- C · The competing turn returns to the same note earlier, at about 2.220 s.（T23 at 2.02–2.44 s）
+- X · The alternative reaches C4 later but returns to G3 earlier and holds the crest for less time.（T05 at 1.01–1.45 s; T23 at 1.22–1.66 s）
+- H · Retain the main turn and reserve the earlier return for the simultaneously called backup.（T23 at 2.02–2.44 s）
 
-`phrase_02` 末段是持续音的中心下移。起始测得约 532.5 Hz，落稳后约 504.2 Hz，中心变化 -94.6 cents。长音内的小幅周期摆动仍可听辨，需按中心音高随时间的变化判断。
+## J6428
 
-| 高音窗 | `phrase_02` 时间（秒） | 听觉元音 | LPC 复核 |
-| --- | ---: | --- | --- |
-| `hv_01` | 3.07–4.03 | EE | 窄而明亮的 /i/ 音色贯穿上行和高点。LPC 多数帧落到 EH。 |
-| `hv_02` | 8.44–9.55 | OO | 圆唇 /u/ 的集中暗色延续到高点。LPC 多数帧落到 OH。 |
-| `hv_03` | 17.84–18.79 | AH | 开口 /ɑ/ 的前聚焦在高点仍清晰。LPC 多数帧同样给出 AH。 |
+- P · Dispatch T23.
+- N · Either accepted ornament alternates between two pitch centers.（T09 or T22 at 0.67–1.57 s）
+- C · This ornament has recurrent level dips near a single pitch center.（T20 at 1.05–1.98 s）
+- X · Contrast the movement between notes with recurring level dips near one note.（T09 or T22 at 0.67–1.57 s; T20 at 1.05–1.98 s）
+- H · The outside master frees the main turn, whose return is closer to the backup target.（T05 at 2.32–2.73 s）
 
-前两个字的明暗变化随元音而动，仍有明确口型。第三个高音窗有聚焦明亮的开口元音。鼻化段的持续闷嗡和元音内部缺口在音高变化中都存在，位置也与这些正常的高音音色分开。
+## J9269
 
-## Part C · 录音棚处置
-
-1. **q1 必须重录。** `take_03` 的亮音带着脉冲噪声和卡住再冲出的起音，`take_04` 维持连续的谐波音芯和清楚的元音。约 3 kHz 反映该带的能量，压紧声门或口腔共鸣集中都能抬高能量。让歌手先降到中等音量，用轻松的短音建立起音，再连成原句逐步恢复副歌力度。听到再次卡住就先退回较舒适的力度。
-2. **q2 必须重录。** `take_01` 的漏风贯穿元音，音高还能追踪，气流先于有芯音起出。漏声的低频成分进入 nhrLow，再抬高 Grit。试做轻声 `vv–a` 短音，平顺地从有声摩擦进入元音，保留一点音芯后再逐渐拉长。避免靠猛吹气或挤喉争取音量。
-3. **q3 必须重录。** `take_02` 和 `phrase_02` 的鼻化区间有持续鼻嗡和中频空洞，音高可以正常、Ring 也能偏强。鼻腔支路增添共振极点，同时形成会削弱部分口腔谐波的反共振。四维代理量缺少专门的口鼻分流测量。窄带 EQ 能减轻固定的嗡峰，反共振造成的谱缺口及其随音高的移动仍会保留。先用鼻辅音到开口元音做对照，用松开的下颌和清楚的口腔元音复唱原句，再录可交付版本。
-4. **q4 听感纠偏LPC。** 上表三窗按 /i/、/u/、开口 /ɑ/ 判读。高基频下谐波间距大，F1 和 F2 周围只落几个可用谐波，Burg LPC 估计可能向较强的邻近谐波拉偏。结合冲上高音前的口型线索、延续的元音色彩和听感辨识，同一听觉元音允许有一定修饰量。
-5. **q5 后期可修。** 干净定音局部 −25 cents 可对目标音作小幅回调，保留起音与颤音。局部 −3 dB 可用带短渐变的片段增益或推子自动化补回，复听与前后字衔接。`phrase_01` 的换声断层同时改变音高和闭合感，`take_03` 的持续不规则振动和 `take_02` 的重鼻耦合已经写进音色，局部编辑无法恢复连续的发声，安排返录。`take_06` 的主轨承托差异也需现场提高支撑后复录。
+- P · Dispatch pickup.
+- N · The author's reference is high /i/. The fixed meter reads EH in this window.（T04 at 0.35–0.95 s）
+- C · The author's reference is high /e/. The same EH reading agrees in this window.（T13 at 0.35–0.95 s）
+- X · Relate the shared EH label for /i/ and /e/ to wider spacing of sampled harmonics at high F0.（T04 at 0.35–0.95 s; T13 at 0.35–0.95 s）
+- H · The low /u/ agrees with OO. Keep the locked high /i/ and record only the missing low /i/.（T15 at 0.35–0.95 s）
 
 ## 定量结果
 
 ```json
 {
-  "part_a": {
-    "selected_take": "take_04",
-    "take_assessments": [
-      {
-        "take_id": "take_01",
-        "verdict": "漏气假声",
-        "disposition": "必须重录",
-        "drive_rank": 6,
-        "breathiness_rank": 1,
-        "grit_severity": 1,
-        "evidence": "气流声跟随元音持续，音高轮廓仍可辨，音芯发散。尾部的气声和低频噪声容易被粗糙度指标拾取。"
-      },
-      {
-        "take_id": "take_02",
-        "verdict": "重鼻音泄漏",
-        "disposition": "必须重录",
-        "drive_rank": 2,
-        "breathiness_rank": 6,
-        "grit_severity": 1,
-        "evidence": "长音越响越能听见闷嗡与捏鼻感，口腔元音的开阔度收窄，音高和发声连续性大体保留。"
-      },
-      {
-        "take_id": "take_03",
-        "verdict": "声带挤卡",
-        "disposition": "必须重录",
-        "drive_rank": 3,
-        "breathiness_rank": 4,
-        "grit_severity": 5,
-        "evidence": "上行和回落的音芯都夹带明显的脉冲粗糙和卡滞，亮的部分也有不规则振动，副歌主轨须重录。"
-      },
-      {
-        "take_id": "take_04",
-        "verdict": "合格混声",
-        "disposition": "保留交付",
-        "drive_rank": 1,
-        "breathiness_rank": 5,
-        "grit_severity": 1,
-        "evidence": "上行和回落有连续、集中的音芯，力度增加时仍能维持清楚的元音和稳定的连接，可直接选作副歌主唱。"
-      },
-      {
-        "take_id": "take_05",
-        "verdict": "换声断层",
-        "disposition": "必须重录",
-        "drive_rank": 4,
-        "breathiness_rank": 3,
-        "grit_severity": 1,
-        "evidence": "上行后音芯突然跳高并变薄，着力感在很短的时间内掉落，随后接到更散的下行气声。"
-      },
-      {
-        "take_id": "take_06",
-        "verdict": "支撑不足偏虚",
-        "disposition": "必须重录",
-        "drive_rank": 5,
-        "breathiness_rank": 2,
-        "grit_severity": 1,
-        "evidence": "软起音与音高走向清楚，粗糙感很轻，持续段的音芯偏薄，主唱所需的承托和穿透不足。"
-      }
-    ]
-  },
-  "part_b": {
-    "events": [
-      {
-        "track_id": "phrase_01",
-        "start_sec": 10.1525,
-        "end_sec": 10.5525,
-        "event_type": "换声断层",
-        "pitch_note": "F4",
-        "severity": 5,
-        "evidence": "强音芯在短促的下陷处突然脱接，音高与共鸣位置同时跳变。"
-      },
-      {
-        "track_id": "phrase_01",
-        "start_sec": 10.32,
-        "end_sec": 13.285,
-        "event_type": "气息塌陷漏气",
-        "pitch_note": "",
-        "severity": 4,
-        "evidence": "断点后气流持续盖过元音，后续音符都缺少前半句的音芯。"
-      },
-      {
-        "track_id": "phrase_01",
-        "start_sec": 15.405,
-        "end_sec": 17.705,
-        "event_type": "声带挤卡",
-        "pitch_note": "",
-        "severity": 5,
-        "evidence": "平顺长音之间出现颗粒粗重的脉冲段，音芯反复卡滞，随后恢复较均匀的长音。"
-      },
-      {
-        "track_id": "phrase_02",
-        "start_sec": 10.9,
-        "end_sec": 14.9,
-        "event_type": "鼻音泄漏",
-        "pitch_note": "",
-        "severity": 4,
-        "evidence": "跨几个音仍有同一层闷嗡，元音内部有明显的空洞感。"
-      },
-      {
-        "track_id": "phrase_02",
-        "start_sec": 20.8,
-        "end_sec": 22.7,
-        "event_type": "音准失稳",
-        "pitch_note": "",
-        "severity": 4,
-        "evidence": "元音维持期间音高中心向下走，末段在较低位置停留。"
-      }
+  "J9269": {
+    "dispatch": [
+      "pickup"
     ],
-    "high_note_vowels": [
-      {
-        "track_id": "phrase_02",
-        "window_id": "hv_01",
-        "perceived_vowel": "EE",
-        "lpc_trap_note": "窄而明亮的 /i/ 音色贯穿上行和高点。LPC 多数帧落到 EH。"
-      },
-      {
-        "track_id": "phrase_02",
-        "window_id": "hv_02",
-        "perceived_vowel": "OO",
-        "lpc_trap_note": "圆唇 /u/ 的集中暗色延续到高点。LPC 多数帧落到 OH。"
-      },
-      {
-        "track_id": "phrase_02",
-        "window_id": "hv_03",
-        "perceived_vowel": "AH",
-        "lpc_trap_note": "开口 /ɑ/ 的前聚焦在高点仍清晰。LPC 多数帧同样给出 AH。"
-      }
-    ]
+    "N": {
+      "evidence": [
+        {
+          "track": "T04",
+          "span": [
+            0.53,
+            0.77
+          ],
+          "text": "ee vowel. meter differs. "
+        }
+      ],
+      "reason": ""
+    },
+    "C": {
+      "evidence": [
+        {
+          "track": "T13",
+          "span": [
+            0.53,
+            0.77
+          ],
+          "text": "eh vowel. meter agrees. "
+        }
+      ],
+      "reason": ""
+    },
+    "X": {
+      "evidence": [
+        {
+          "track": "T04",
+          "span": [
+            0.53,
+            0.77
+          ],
+          "text": "ee vowel. widely spaced harmonics. "
+        },
+        {
+          "track": "T13",
+          "span": [
+            0.53,
+            0.77
+          ],
+          "text": "eh vowel. widely spaced harmonics. "
+        }
+      ],
+      "reason": "same meter label covers two vowels"
+    },
+    "H": {
+      "evidence": [
+        {
+          "track": "T15",
+          "span": [
+            0.53,
+            0.77
+          ],
+          "text": "oo vowel. meter agrees. "
+        }
+      ],
+      "reason": "retain the high layer and order low ee only"
+    }
   },
-  "part_c_decisions": {
-    "q1_verdict": "必须重录",
-    "q2_verdict": "必须重录",
-    "q3_verdict": "必须重录",
-    "q4_verdict": "听感纠偏LPC",
-    "q5_verdict": "后期可修"
+  "J6428": {
+    "dispatch": [
+      "T23"
+    ],
+    "N": {
+      "evidence": [
+        {
+          "track": "T09",
+          "span": [
+            1.0,
+            1.24
+          ],
+          "text": "alternates between pitch centers. "
+        }
+      ],
+      "reason": ""
+    },
+    "C": {
+      "evidence": [
+        {
+          "track": "T20",
+          "span": [
+            1.395,
+            1.635
+          ],
+          "text": "repeated level dips. "
+        }
+      ],
+      "reason": ""
+    },
+    "X": {
+      "evidence": [
+        {
+          "track": "T09",
+          "span": [
+            1.0,
+            1.24
+          ],
+          "text": "alternates between pitch centers. "
+        },
+        {
+          "track": "T20",
+          "span": [
+            1.395,
+            1.635
+          ],
+          "text": "repeated level dips. "
+        }
+      ],
+      "reason": "pitch motion versus amplitude pulses"
+    },
+    "H": {
+      "evidence": [
+        {
+          "track": "T05",
+          "span": [
+            2.405,
+            2.645
+          ],
+          "text": "returns to the lower note. "
+        }
+      ],
+      "reason": "outside master frees the first turn"
+    }
+  },
+  "J6240": {
+    "dispatch": [
+      "T05"
+    ],
+    "N": {
+      "evidence": [
+        {
+          "track": "T05",
+          "span": [
+            2.405,
+            2.645
+          ],
+          "text": "returns to the lower note. "
+        }
+      ],
+      "reason": ""
+    },
+    "C": {
+      "evidence": [
+        {
+          "track": "T23",
+          "span": [
+            2.11,
+            2.35
+          ],
+          "text": "returns to the lower note. "
+        }
+      ],
+      "reason": ""
+    },
+    "X": {
+      "evidence": [
+        {
+          "track": "T05",
+          "span": [
+            1.11,
+            1.35
+          ],
+          "text": "crest on ah. "
+        },
+        {
+          "track": "T23",
+          "span": [
+            1.32,
+            1.56
+          ],
+          "text": "crest on ah. "
+        }
+      ],
+      "reason": "shorter crest despite its later arrival"
+    },
+    "H": {
+      "evidence": [
+        {
+          "track": "T23",
+          "span": [
+            2.11,
+            2.35
+          ],
+          "text": "returns to the lower note. "
+        }
+      ],
+      "reason": "reserve the other turn for the backup"
+    }
+  },
+  "J7924": {
+    "dispatch": [
+      "T14"
+    ],
+    "N": {
+      "evidence": [
+        {
+          "track": "T14",
+          "span": [
+            2.01,
+            2.25
+          ],
+          "text": "stream. nearly level. "
+        }
+      ],
+      "reason": ""
+    },
+    "C": {
+      "evidence": [
+        {
+          "track": "T21",
+          "span": [
+            2.01,
+            2.25
+          ],
+          "text": "stream. repeated pitch swings. "
+        }
+      ],
+      "reason": ""
+    },
+    "X": {
+      "evidence": [
+        {
+          "track": "T14",
+          "span": [
+            1.36,
+            1.6
+          ],
+          "text": "stream. hiss before the vowel. "
+        },
+        {
+          "track": "T21",
+          "span": [
+            1.3,
+            1.54
+          ],
+          "text": "stream. hiss before the vowel. "
+        }
+      ],
+      "reason": "align on the consonant"
+    },
+    "H": {
+      "evidence": [
+        {
+          "track": "T21",
+          "span": [
+            2.01,
+            2.25
+          ],
+          "text": "stream. repeated pitch swings. "
+        }
+      ],
+      "reason": "uncovered line takes the moving ending"
+    }
+  },
+  "J7945": {
+    "dispatch": [
+      "T02"
+    ],
+    "N": {
+      "evidence": [
+        {
+          "track": "T02",
+          "span": [
+            1.975,
+            2.215
+          ],
+          "text": "ben. repeated pitch swings. "
+        }
+      ],
+      "reason": ""
+    },
+    "C": {
+      "evidence": [
+        {
+          "track": "T11",
+          "span": [
+            1.975,
+            2.215
+          ],
+          "text": "ben. nearly level. "
+        }
+      ],
+      "reason": ""
+    },
+    "X": {
+      "evidence": [
+        {
+          "track": "T02",
+          "span": [
+            1.15,
+            1.39
+          ],
+          "text": "ben. falls onto the held note. "
+        },
+        {
+          "track": "T11",
+          "span": [
+            1.19,
+            1.43
+          ],
+          "text": "ben. falls onto the held note. "
+        }
+      ],
+      "reason": "written descent in both"
+    },
+    "H": {
+      "evidence": [
+        {
+          "track": "T11",
+          "span": [
+            1.975,
+            2.215
+          ],
+          "text": "ben. nearly level. "
+        }
+      ],
+      "reason": "guide gets the steadier reading"
+    }
   }
 }
 ```

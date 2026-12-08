@@ -1,29 +1,13 @@
 # License and credits
 
-## VocalSet audio · CC BY 4.0
+The 23 audio excerpts are adapted from **VocalSet 1.1 (`VocalSet11`)** by Julia Wilkins,
+Prem Seetharaman, Alison Wahl, and Bryan Pardo, published with *VocalSet: A Singing
+Voice Dataset*, ISMIR 2018. The dataset is licensed under the Creative Commons
+Attribution 4.0 International license (CC BY 4.0). [VocalSet 1.1 archive](https://doi.org/10.5281/zenodo.1442513) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 
-Julia Wilkins, Prem Seetharaman, Alison Wahl, and Bryan Pardo, *VocalSet: A Singing Voice Dataset*, Proceedings of the 19th International Society for Music Information Retrieval Conference (ISMIR), 2018. The source recordings were taken from the VocalSet dataset, DOI `10.5281/zenodo.1442513`. [Dataset and attribution](https://doi.org/10.5281/zenodo.1442513) · [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
+Each published audition uses the following four processing steps.
 
-The eight WAVs are adaptations of performances from VocalSet released under CC BY 4.0. This task selects excerpts, resamples and levels them, applies cosine fades, and sequences some excerpts with crossfades and silence. Selected passages also use nasal-coupling filters, splice attenuation, and a pitch time warp. The package's private curation manifest records the source recordings, cut points, and processing. The audio is licensed under CC BY 4.0 with these changes indicated. Publication of these edits implies no endorsement by the dataset creators or performers.
-
-## `apau_vocal_pack` software · MIT
-
-Copyright (c) apau_vocal_pack contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. Lossless sample-index trim of one continuous three-second passage from its source recording.
+2. One 44.1 kHz to 48 kHz polyphase resample at the original playback speed. This conversion adds no native resolution.
+3. A 25 ms cosine fade at each edge.
+4. One constant scalar gain to −30.0 dBFS active RMS, followed by encoding in a mono 24-bit PCM WAV container.

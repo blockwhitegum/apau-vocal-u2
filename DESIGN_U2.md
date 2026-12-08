@@ -1,5 +1,7 @@
 # APAU 声乐监棚与发声技术诊断题 `U2` 设计与工程规范（v1.0 定版）
 
+本文件记录 v1.0 旧卷，适用于显式传入 `--schema-version 1.0` 的构建。仓库随附题包和默认构建使用 v2.2 纯原声 Route B。 [现行设计规范](DESIGN_U2_v2.md)
+
 - **目标包形态**：独立评测包 `apau-vocal-u2`（`apau_vocal_pack`），零外部服务依赖、离线可运行。
 - **架构对齐**：100% 对齐 APAU v3.1 与 `MU v2.6` Stage 0–3 流水线（100 分制、`PROGRAM` 70% + `TEXT` 30%、`requires` 级联、`Gates` / `Caps` / `Deductions`、Rule A/B 防对冲、防 Hack 基线实测）。
 - **依赖约束**：仅使用 Python >= 3.10 标准库 + `numpy` + `scipy` + `soundfile`（零重依赖、离线可运行）。

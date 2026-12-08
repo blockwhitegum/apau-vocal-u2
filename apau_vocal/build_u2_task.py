@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 import math
+import shutil
 from collections import Counter
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import mkdtemp
 
 import numpy as np
 import soundfile as sf
@@ -21,11 +23,19 @@ from scipy.signal import resample_poly
 from scipy.special import expit
 
 from . import chimera_dsp as dsp
-from .audio_ops import WAV_SAMPLE_RATE, apply_nasal_coupling, check_task_audio, read_mono, sequence_clips, write_wav_24bit_48k
+from . import v22_spec as v22
+from .audio_ops import (
+    WAV_SAMPLE_RATE, active_rms_v22, apply_nasal_coupling, check_task_audio, encode_v22_pcm,
+    measure_v22_audio, read_mono, sample_peak_dbfs, sequence_clips, write_wav_24bit_48k,
+)
 from .baselines import build_gt_submission
-from .schemas import TAKE_IDS, TRACK_IDS, build_u2_rubric_skeleton, load_part_c_anchors, note_name_from_midi
+from .schemas import (
+    LEGACY_SCHEMA_VERSION, TAKE_IDS, TRACK_IDS, build_u2_rubric_skeleton, build_v22_rubric,
+    load_part_c_anchors, note_name_from_midi, v22_artifact_hashes, v22_reference_atoms,
+)
 from .u2_task_text import (
-    BREATHINESS_ORDER, CREDITS, DRIVE_ORDER, WINDOW_IDS, answer_contract, gt_report, part_a_truth, part_c_anchors, prompt,
+    BREATHINESS_ORDER, CREDITS, DRIVE_ORDER, V22_CREDITS, WINDOW_IDS, answer_contract, gt_report, part_a_truth,
+    part_c_anchors, prompt, v22_answer_contract, v22_gt_report, v22_orders, v22_prompt,
 )
 
 
@@ -392,7 +402,8 @@ def _measure(track: dsp.VoiceTrack, *, part_a: bool) -> dict:
 
 
 def _write_json(path: Path, payload: dict) -> None:
-    path.write_text(json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
+                    encoding="utf-8", newline="\n")
 
 
 def _write_csv(path: Path, columns: tuple[str, ...], rows: list[dict]) -> None:
@@ -477,7 +488,8 @@ def _generate(source: Path, stage: Path) -> dict:
     _write_json(private / "gt_submission.json", submission)
     (private / "gt_report.md").write_text(gt_report(submission, windows, flip, sag), encoding="utf-8")
     _write_json(private / "curation_manifest.json", {
-        "task_id": TASK_ID, "dataset": "VocalSet", "dataset_doi": "10.5281/zenodo.1442513", "license": "CC BY 4.0",
+        "schema_version": LEGACY_SCHEMA_VERSION, "task_id": TASK_ID,
+        "dataset": "VocalSet", "dataset_doi": "10.5281/zenodo.1442513", "license": "CC BY 4.0",
         "sample_rate": RATE, "time_convention": "half-open sample spans at 48000 Hz, unless identified as source times",
         "active_rms_method": "20 ms blocks with power above the 95th percentile minus 30 dB, sample-weighted",
         "audio_check": audio_check, "files": files, "measured_drive_order": drive,
@@ -494,29 +506,153 @@ def _generate(source: Path, stage: Path) -> dict:
             "files": audio_check["files"], "high_note_windows": windows}
 
 
-def build_u2_task(task_dir: str | Path = DEFAULT_TASK_DIR, *, vocalset_dir: str | Path = DEFAULT_VOCALSET_DIR) -> dict:
+def _render_v22_clip(source: Path, clip: v22.FrozenSource, edge: NDArray[np.float64]) -> tuple[bytes, dict]:
+    path = source / clip.path
+    if not path.resolve().is_relative_to(source):
+        raise ValueError(f"{clip.path}: source is outside the VocalSet root")
+    native = path.read_bytes()
+    if sha256(native).hexdigest() != clip.source_sha256:
+        raise ValueError(f"{clip.path}: source SHA-256 differs from the frozen manifest")
+    with sf.SoundFile(io.BytesIO(native)) as wav:
+        if (wav.format, wav.samplerate, wav.channels, wav.subtype, wav.frames) != (
+            "WAV", v22.SOURCE_RATE, 1, "PCM_16", clip.source_frames,
+        ):
+            raise ValueError(f"{clip.path}: source format or frame count differs from the frozen manifest")
+        v22.validate_source_span(clip.path, clip.start, clip.stop, wav.frames)
+        wav.seek(clip.start)
+        samples = wav.read(v22.SOURCE_SAMPLES, dtype="float64")
+    if len(samples) != v22.SOURCE_SAMPLES:
+        raise ValueError(f"{clip.path}: incomplete source slice")
+    output = resample_poly(samples, 160, 147, window=("kaiser", 5.0), padtype="constant")
+    if len(output) != v22.OUTPUT_SAMPLES:
+        raise ValueError(f"{clip.path}: incorrect resampled frame count")
+    output[:v22.FADE_SAMPLES] *= edge
+    output[-v22.FADE_SAMPLES:] *= edge[::-1]
+    rms_before = active_rms_v22(output)
+    gain = v22.TARGET_RMS - rms_before
+    if abs(gain) > v22.MAX_GAIN:
+        raise ValueError(f"{clip.path}: required gain {gain:.4f} dB exceeds the frozen range")
+    scaled = output * 10 ** (gain / 20)
+    if sample_peak_dbfs(scaled) > v22.PEAK_LIMIT:
+        raise ValueError(f"{clip.path}: insufficient peak margin after the scalar gain")
+    encoded, decoded = encode_v22_pcm(scaled)
+    rms, peak = measure_v22_audio(decoded)
+    digest = sha256(encoded).hexdigest()
+    if digest != clip.wav_sha256 or round(rms, 8) != clip.rms or round(peak, 4) != clip.peak:
+        raise ValueError(f"{clip.id}: re-decoded PCM differs from the frozen measurement")
+    origin = Path(clip.path)
+    row = {
+        "group": clip.group, "path": f"FULL/{clip.path}", "start": clip.start, "stop": clip.stop,
+        "source_frames": clip.source_frames, "source_sha256": clip.source_sha256,
+        "singer": origin.parts[0], "source_instruction": origin.parent.name,
+        "n48": len(decoded), "gain": gain, "rms_before_gain": rms_before,
+        "rms": rms, "peak": peak, "wav_sha256": digest,
+    }
+    return encoded, row
+
+
+def _generate_v22(source: Path, stage: Path, seed: int) -> dict:
+    from .baselines import run_v22_baselines
+
+    input_dir, private = stage / "input", stage / "private"
+    input_dir.mkdir()
+    private.mkdir()
+    track_ids = v22.form_tracks(seed)
+    order_ids, displayed_roles = v22.order_ids(seed)
+    edge = (1 - np.cos(np.linspace(0, np.pi, v22.FADE_SAMPLES))) / 2
+    rows = []
+    for clip in v22.SOURCES:
+        identifier = track_ids[clip.id]
+        encoded, row = _render_v22_clip(source, clip, edge)
+        (input_dir / f"{identifier}.wav").write_bytes(encoded)
+        rows.append({"id": identifier, **row})
+
+    orders = v22_orders(seed, track_ids)
+    _write_json(input_dir / "orders.json", orders)
+    _write_json(input_dir / "answer_contract.json", v22_answer_contract())
+    (input_dir / "prompt.md").write_text(v22_prompt(orders), encoding="utf-8", newline="\n")
+    anchors = v22_reference_atoms(order_ids, track_ids)
+    manifest = {
+        "schema_version": v22.SCHEMA_VERSION, "task_id": v22.TASK_ID, "form_seed": seed,
+        "track_ids": track_ids, "order_ids": order_ids, "clips": rows,
+        "manifest_sha256": v22.manifest_digest(rows), "frozen_manifest_sha256": v22.FROZEN_MANIFEST_SHA256,
+        "dataset": "VocalSet 1.1", "dataset_doi": v22.DATASET_DOI, "license": "CC BY 4.0",
+        "vocalset_root": source.relative_to(WORKSPACE).as_posix(),
+        "singers": len({row["singer"] for row in rows}),
+        "units": {"source": "44100 Hz source samples", "output": "48000 Hz delivered samples", "interval": "[start, stop)"},
+        "operations": {
+            "slice_samples": v22.SOURCE_SAMPLES,
+            "resample_poly": {"up": 160, "down": 147, "window": ["kaiser", 5.0], "padtype": "constant"},
+            "cosine_fade_samples_per_edge": v22.FADE_SAMPLES,
+            "gain": {"target_active_rms_dbfs": v22.TARGET_RMS, "limit_db": v22.MAX_GAIN,
+                     "block_ms": 20, "percentile": 95, "strict_threshold_factor": 0.001},
+            "format": "WAV", "subtype": "PCM_24", "channels": 1,
+        },
+        "output_evidence_windows": {key: atom["window_s"] for key, atom in anchors.items() if atom["route"] == "TEXT"},
+    }
+    _write_json(private / "curation_manifest.json", manifest)
+    _write_json(private / "perceptual_anchors.json", {
+        "schema_version": v22.SCHEMA_VERSION, "gold_version": v22.GOLD_VERSION,
+        "independent_listening": "pending", "anchors": {key: item for key, item in anchors.items() if item["route"] == "TEXT"},
+    })
+    gold = v22.remap_submission(v22.reference(), track_ids, order_ids)
+    gold = {order_ids[role]: gold[order_ids[role]] for role in displayed_roles}
+    _write_json(private / "gt_submission.json", gold)
+    rubric = build_v22_rubric(manifest, v22_artifact_hashes(stage))
+    _write_json(private / "rubric.json", rubric)
+    (private / "gt_report.md").write_text(v22_gt_report(gold, rubric), encoding="utf-8", newline="\n")
+    (stage / "LICENSE_AND_CREDITS.md").write_text(V22_CREDITS, encoding="utf-8", newline="\n")
+    (stage / "TASK.md").write_text("# U2 v2.2\n\n[Open the task prompt](input/prompt.md).\n", encoding="utf-8", newline="\n")
+    audio = check_task_audio(stage)
+    if not audio["ok"]:
+        raise ValueError(f"Staged v2.2 WAVs failed validation: {audio['errors']}")
+    run_v22_baselines(stage, None, private / "baseline_report.md")
+    return {**audio, "task_id": v22.TASK_ID, "form_seed": seed}
+
+
+def build_u2_task(
+    task_dir: str | Path = DEFAULT_TASK_DIR, *, vocalset_dir: str | Path = DEFAULT_VOCALSET_DIR,
+    schema_version: str = v22.SCHEMA_VERSION, form_seed: int = v22.DEFAULT_FORM_SEED,
+) -> dict:
     """Build and validate all task artifacts offline, publishing only within this workspace."""
-    task, source = Path(task_dir).resolve(), Path(vocalset_dir).resolve()
+    requested = Path(task_dir).absolute()
+    task, source = requested.resolve(), Path(vocalset_dir).resolve()
+    if requested.is_symlink():
+        raise ValueError("The task directory may not be a symlink")
     if any(path == WORKSPACE or not path.is_relative_to(WORKSPACE) for path in (task, source)):
         raise ValueError("The task and VocalSet staging directories must be inside the workspace")
     if task.is_relative_to(source) or source.is_relative_to(task):
         raise ValueError("The task and VocalSet staging directories must be disjoint")
     if not source.is_dir():
         raise ValueError(f"Local VocalSet staging directory does not exist: {source}")
+    if schema_version not in (LEGACY_SCHEMA_VERSION, v22.SCHEMA_VERSION):
+        raise ValueError(f"Unsupported U2 schema version {schema_version!r}")
     task.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=task.parent, prefix=f".{task.name}-") as temporary:
-        stage = Path(temporary)
-        result = _generate(source, stage)
-        if not task.exists():
-            stage.replace(task)
-        else:
-            for folder in ("input", "private"):
-                if (task / folder).resolve() != task / folder:
-                    raise ValueError(f"Task output directory may not be redirected: {task / folder}")
-            for folder in ("input", "private"):
-                destination = task / folder
-                destination.mkdir(exist_ok=True)
-                for path in (stage / folder).iterdir():
-                    path.replace(destination / path.name)
-            (stage / "LICENSE_AND_CREDITS.md").replace(task / "LICENSE_AND_CREDITS.md")
-    return {**result, "task_dir": str(task)}
+    lock = task.parent / f".{task.name}.build-lock"
+    lock.mkdir()
+    try:
+        if task.exists():
+            allowed = {"input", "private", "LICENSE_AND_CREDITS.md", "TASK.md"}
+            if not task.is_dir() or any(path.name not in allowed or path.resolve() != path for path in task.iterdir()):
+                raise ValueError("The target must be empty or contain a U2 task directory")
+        temporary = Path(mkdtemp(dir=task.parent, prefix=f".{task.name}-"))
+        stage, previous = temporary / "task", temporary / "previous"
+        published = False
+        try:
+            stage.mkdir()
+            result = _generate_v22(source, stage, form_seed) if schema_version == v22.SCHEMA_VERSION else _generate(source, stage)
+            if task.exists():
+                task.replace(previous)
+            try:
+                stage.replace(task)
+            except BaseException:
+                if previous.exists():
+                    previous.replace(task)
+                raise
+            published = True
+        finally:
+            if (published or not previous.exists()) and temporary.resolve().is_relative_to(WORKSPACE):
+                shutil.rmtree(temporary)
+    finally:
+        lock.rmdir()
+    return {**result, "task_dir": task.relative_to(WORKSPACE).as_posix()}

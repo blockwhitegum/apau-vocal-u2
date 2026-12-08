@@ -12,6 +12,7 @@ from typing import Any
 
 from scipy.stats import kendalltau
 
+from . import v22_spec as v22
 from .schemas import (
     CAPS,
     CHECK_POINTS,
@@ -26,9 +27,12 @@ from .schemas import (
     U2Payload,
     load_json_or_report,
     load_u2_ground_truth,
+    load_v22_task,
     midi_from_note_name,
+    task_schema_version,
     validate_u2_payload,
 )
+from .v22_eval import evaluate_v22
 
 _EPSILON = 1e-9  # Roundoff at a decimal annotation boundary.
 
@@ -305,7 +309,7 @@ def _score_b(payload: U2Payload, gt: U2GroundTruth) -> tuple[dict, dict, dict]:
     return scores, details, hits
 
 
-def evaluate_u2(
+def _evaluate_v1(
     diagnosis_path: str | Path | dict,
     task_dir: str | Path | U2GroundTruth,
     judge_results: dict | None = None,
@@ -400,3 +404,31 @@ def evaluate_u2(
         "details": {**a, **b, "anchors": anchor_results},
         "pending_judge_checks": pending,
     }
+
+
+def evaluate_u2(
+    diagnosis_path: str | Path | dict | list[Path],
+    task_dir: str | Path | U2GroundTruth,
+    judge_results: dict | None = None,
+    simulate_judges: bool = False,
+    *,
+    judge_mode: str | None = None,
+) -> dict[str, Any]:
+    """Dispatch from the checked task schema while retaining the v1 evaluation API."""
+    try:
+        if judge_mode is not None and judge_mode not in v22.JUDGE_MODES:
+            raise ValueError(f"Unknown judge mode {judge_mode!r}")
+        if simulate_judges and judge_mode not in (None, "proxy_simulated"):
+            raise ValueError("--simulate-judges means --judge-mode proxy_simulated")
+        if not isinstance(task_dir, U2GroundTruth) and task_schema_version(task_dir) == v22.SCHEMA_VERSION:
+            mode = judge_mode
+            if mode is None:
+                mode = "proxy_simulated" if simulate_judges else "external_verified" if judge_results is not None else "program_only"
+            return evaluate_v22(diagnosis_path, load_v22_task(task_dir), judge_mode=mode, judge_results=judge_results)
+        if judge_mode == "external_verified" and judge_results is None:
+            raise ValueError("external_verified requires a judge receipt")
+        if judge_mode in ("program_only", "proxy_simulated") and judge_results is not None:
+            raise ValueError("Judge receipts require external_verified mode")
+        return _evaluate_v1(diagnosis_path, task_dir, judge_results, simulate_judges or judge_mode == "proxy_simulated")
+    except (OSError, KeyError, TypeError, ValueError, RuntimeError, OverflowError) as exc:
+        return {"status": "EVAL_ERROR", "error": str(exc), "final_score": None, "proxy_total": None, "text_score": None}

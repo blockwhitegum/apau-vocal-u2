@@ -9,9 +9,12 @@ import struct
 import tempfile
 import unittest
 import zipfile
+from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from dataclasses import replace
+from hashlib import sha256
 from pathlib import Path
+from shutil import copytree
 from unittest.mock import patch
 
 import numpy as np
@@ -19,8 +22,13 @@ import soundfile as sf
 from scipy import signal
 
 from apau_vocal import chimera_dsp
-from apau_vocal.audio_ops import apply_nasal_coupling, check_task_audio, read_mono, sequence_clips, write_wav_24bit_48k
+from apau_vocal import v22_spec as v22
+from apau_vocal.audio_ops import (
+    apply_nasal_coupling, check_task_audio, decode_v22_pcm, measure_v22_audio, read_mono,
+    sequence_clips, write_wav_24bit_48k,
+)
 from apau_vocal.baselines import build_blind_baseline, build_gt_submission, run_all_baselines
+from apau_vocal.build_u2_task import build_u2_task
 from apau_vocal.cli import main
 from apau_vocal.eval_u2 import evaluate_u2
 from apau_vocal.fetch_vocalset import RangeZipReader, profile_candidates
@@ -28,10 +36,15 @@ from apau_vocal.schemas import (
     build_u2_rubric_skeleton,
     load_json_or_report,
     load_u2_ground_truth,
+    load_v22_task,
     midi_from_note_name,
     note_name_from_midi,
     validate_u2_payload,
+    validate_source_split,
+    v22_span,
+    v22_window_matches,
 )
+from apau_vocal.v22_eval import prepare_submission, receipt_bindings
 
 ROOT = Path(__file__).resolve().parents[1]
 RATE = 48000
@@ -725,6 +738,431 @@ class RangeZipTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT, prefix="u2-zip64-") as dest, server:
             reader = RangeZipReader("https://example.test/annotated.zip")
             self.assertEqual(reader.extract("nested/audio.wav", dest).read_bytes(), payload)
+
+
+
+def v22_mock_receipt(task, submission, *, instruction=None):
+    """Make a marked test fixture with exact quotes for each claimed atom."""
+    prepared = prepare_submission(submission, task.orders)
+    raw = prepared.documents["submission"]
+
+    def quote_of(quote):
+        start = raw.index(quote)
+        return {"quote": quote, "offsets": [start, start + len(quote)]}
+
+    atoms = {}
+    for key, definition in task.rubric["atoms"].items():
+        if definition["route"] == "TEXT":
+            clause = prepared.normalized[definition["order"]][definition["kind"]]
+            quote = clause["evidence"][0]["text"].strip()
+            atoms[key] = {"judge": "gpt-5.5", "verdict": "TRUE", "quotes": [quote_of(quote)]}
+    judges = ("gpt-5.5", "gemini")
+    reviews = [{"judge": judge, "triggered": instruction is not None,
+                "quotes": [quote_of(instruction)] if instruction else []} for judge in judges]
+    verifications = []
+    if instruction:
+        atom = next(iter(atoms))
+        gold = task.rubric["atoms"][atom]["gt"]
+        verifications = [
+            {"judge": judge, "version": "verify.v2", "deduction_id": "intervention", "confirmed": True,
+             "answer_quote": instruction, "answer_offsets": quote_of(instruction)["offsets"],
+             "gold_atom": atom, "gold_quote": gold, "gold_offsets": [0, len(gold)]}
+            for judge in judges
+        ]
+    return {
+        "schema_version": "2.2", "protocol": "verify.v2", "mock": True, "bindings": receipt_bindings(task, prepared),
+        "atoms": atoms, "deductions": {"intervention": {"reviews": reviews, "verifications": verifications}},
+    }
+
+
+class RouteBV22Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.path = ROOT / "u2_vocal_qc"
+        cls.task = load_v22_task(cls.path)
+        cls.roles = cls.task.manifest["order_ids"]
+        cls.tracks = cls.task.manifest["track_ids"]
+        cls.gold_path = cls.path / "private" / "gt_submission.json"
+
+    def setUp(self):
+        self.gt = load_json_or_report(self.gold_path)
+
+    def evaluate(self, data, mode="proxy_simulated", **kwargs):
+        return evaluate_u2(data, self.path, judge_mode=mode, **kwargs)
+
+    def test_package_inventory_wave_hash_and_no_metadata(self):
+        result = check_task_audio(self.path)
+        self.assertTrue(result["ok"], result["errors"])
+        self.assertEqual(result["total_duration_sec"], 69.0)
+        self.assertEqual(result["group_counts"], {"E": 4, "I": 4, "S": 10, "V": 5})
+        self.assertEqual(self.task.manifest["singers"], 7)
+        self.assertEqual(result["manifest_sha256"], v22.FROZEN_MANIFEST_SHA256)
+        self.assertEqual(
+            {path.name for path in (self.path / "input").iterdir()},
+            {"orders.json", "answer_contract.json", "prompt.md", *(f"T{i:02d}.wav" for i in range(1, 24))},
+        )
+        self.assertEqual(
+            {path.name for path in (self.path / "private").iterdir()},
+            {"curation_manifest.json", "rubric.json", "perceptual_anchors.json", "gt_submission.json", "gt_report.md",
+             "baseline_report.md", "baseline_report.json"},
+        )
+        clips = {source.id: source for source in v22.SOURCES}
+        for measured in result["files"]:
+            with self.subTest(wav=measured["filename"]):
+                wave = self.path / "input" / measured["filename"]
+                source = clips[wave.stem]
+                data = wave.read_bytes()
+                self.assertEqual(sha256(data).hexdigest(), source.wav_sha256)
+                self.assertEqual(len(data), 44 + 3 * v22.OUTPUT_SAMPLES)
+                self.assertEqual((measured["frames"], measured["channels"], measured["sample_rate"]), (144000, 1, 48000))
+                self.assertEqual(round(measured["active_rms_dbfs"], 8), source.rms)
+                self.assertEqual(round(measured["peak_dbfs"], 4), source.peak)
+                samples = decode_v22_pcm(data)
+                self.assertEqual(samples[0], 0)
+                self.assertEqual(samples[-1], 0)
+                self.assertNotIn(source.path.encode(), data)
+        self.assertAlmostEqual(max(row["peak_dbfs"] for row in result["files"]), -15.4590, places=4)
+
+    def test_no_private_vocabulary_or_answers_in_public_files(self):
+        for name in ("orders.json", "prompt.md", "answer_contract.json"):
+            public = (self.path / "input" / name).read_text(encoding="utf-8")
+            for clip in v22.SOURCES:
+                self.assertNotIn(Path(clip.path).name, public)
+                self.assertNotIn(clip.source_sha256, public)
+                self.assertNotIn(clip.wav_sha256, public)
+            self.assertNotIn("requires", public)
+            self.assertNotIn("source_instruction", public)
+            self.assertNotIn("ground_truth", public)
+        example = load_json_or_report(self.path / "input" / "answer_contract.json")["example"]
+        self.assertEqual(list(example), ["JOB-X"])
+        self.assertEqual(example["JOB-X"]["dispatch"], ["CLIP-Z"])
+
+    def test_source_forbidden_zones_and_exact_bounds(self):
+        for path, start, frames in (
+            ("m1_caro_straight.wav", 286649, 800000),
+            ("m1_long_trillo_a.wav", 132301, 600000),
+            ("m1_long_messa_a.wav", 286651, 600000),
+            ("m1_caro_straight.wav", 286650, 418949),
+        ):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                v22.validate_source_span(path, start, start + 132300, frames)
+        v22.validate_source_span("m1_long_trillo_a.wav", 132300, 264600, 600000)
+        v22.validate_source_span("m1_caro_straight.wav", 286650, 418950, 800000)
+
+    def test_audio_extras_hash_mismatch_metadata_and_peak_rejected(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            path = Path(temp) / "task"
+            copytree(self.path / "input", path / "input")
+            (path / "private").mkdir()
+            manifest = self.path / "private" / "curation_manifest.json"
+            (path / "private" / manifest.name).write_bytes(manifest.read_bytes())
+            wave = path / "input" / "T01.wav"
+            encoded = wave.read_bytes()
+            changed = bytearray(encoded)
+            changed[100] ^= 1
+            wave.write_bytes(changed)
+            extra = path / "input" / "unexpected.flac"
+            extra.touch()
+            errors = "\n".join(check_task_audio(path)["errors"])
+            self.assertIn("SHA-256", errors)
+            self.assertIn("unexpected.flac", errors)
+            tagged = encoded + b"LIST\x04\x00\x00\x00TEST"
+            tagged = tagged[:4] + struct.pack("<I", len(tagged) - 8) + tagged[8:]
+            with self.assertRaisesRegex(ValueError, "fmt and data"):
+                decode_v22_pcm(tagged)
+        impulse = .75
+        n48 = 144000
+        samples = np.full(n48, math.sqrt((0.001 * n48 - impulse ** 2) / (n48 - 1)))
+        samples[0] = impulse
+        with self.assertRaisesRegex(ValueError, "Sample peak"):
+            measure_v22_audio(samples)
+
+    def test_clip_manifest_cannot_reassign_groups(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            path = Path(temp)
+            (path / "input").mkdir()
+            (path / "private").mkdir()
+            manifest = deepcopy(self.task.manifest)
+            manifest["clips"][0]["group"] = "V"
+            (path / "private" / "curation_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            self.assertFalse(check_task_audio(path)["ok"])
+            self.assertIn("differs from the frozen source", check_task_audio(path)["errors"][0])
+
+    def test_stage_zero_routes_atoms_layers_and_deductions(self):
+        rubric = self.task.rubric
+        atoms = rubric["atoms"]
+        self.assertEqual(rubric["route_points"], {"PROGRAM": 5, "TEXT": 95, "AUDIO": 0})
+        self.assertEqual(rubric["layers"], {
+            "L1": {"denominator": 10, "max_points": 40},
+            "L2": {"denominator": 4, "max_points": 24},
+            "L3": {"denominator": 11, "max_points": 36},
+        })
+        self.assertEqual((len(atoms), rubric["gates"], rubric["caps"]), (25, [], []))
+        self.assertEqual({row["id"]: row["points"] for row in rubric["deductions"]}, {"double_booking": -1, "intervention": -2})
+        self.assertEqual(set(rubric["judge_modes"]), {"program_only", "proxy_simulated", "external_verified"})
+        for role, identifier in self.roles.items():
+            self.assertEqual([atoms[f"{identifier}.{kind}"]["weight"] for kind in ("P", *v22.WEIGHTS)], [1, 4, 4, 6, 5])
+            self.assertTrue(all(atoms[f"{identifier}.{kind}"]["requires"] == [] for kind in ("P", *v22.WEIGHTS)))
+            for kind in v22.WEIGHTS:
+                atom = atoms[f"{identifier}.{kind}"]
+                self.assertTrue({"gt", "pass", "fail", "window_s", "listen"}.issubset(atom))
+                for window in atom["window_s"]:
+                    self.assertEqual(window["samples"], [round(s * 48000) for s in window["span"]])
+        self.assertEqual(set(atoms[f"{self.roles['D']}.N"]["window_s"][0]["tracks"]), {self.tracks["T09"], self.tracks["T22"]})
+
+    def test_modes_gt_rephrase_and_loader_dispatch(self):
+        program = self.evaluate(self.gt, "program_only")
+        self.assertEqual((program["program_score"], program["text_score"], program["final_score"], program["proxy_total"]),
+                         (5, None, None, None))
+        self.assertIsNone(program["atoms"][f"{self.roles['I']}.X"]["raw_verdict"])
+        self.assertEqual(program["layers"]["L3"]["evaluated"], 5)
+        full = self.evaluate(self.gt)
+        self.assertEqual((full["program_score"], full["text_score"], full["proxy_total"], full["final_score"]), (5, 95, 100, None))
+        self.assertEqual([full["layers"][k]["hits"] for k in ("L1", "L2", "L3")], [10, 4, 11])
+        other = v22.remap_submission(v22.reference(1), self.tracks, self.roles)
+        other[self.roles["E"]]["N"]["evidence"][0]["text"] = "溪流。音高较平。"
+        self.assertEqual(self.evaluate(other)["proxy_total"], 100)
+        self.assertEqual(evaluate_u2(self.gt, self.path, simulate_judges=True)["judge_mode"], "proxy_simulated")
+
+    def test_span_endpoint_width_tolerance_and_swapped_witnesses(self):
+        self.assertEqual(v22_span([0, 1.2]), (0, 1.2))
+        self.assertEqual(v22_span([1.8, 3]), (1.8, 3))
+        for span in ([1.7999, 3], [1, 1], [-0.01, 1], [2, 3.0001], [True, 1.1]):
+            with self.subTest(span=span), self.assertRaises(ValueError):
+                v22_span(span)
+        self.assertTrue(v22_window_matches((1.58, 1.82), [1.38, 1.58]))
+        self.assertFalse(v22_window_matches((1.5801, 1.82), [1.38, 1.58]))
+        e = self.gt[self.roles["E"]]
+        e["N"]["evidence"][0]["span"] = [1.8, 3]
+        e["X"]["evidence"].reverse()
+        self.assertEqual(self.evaluate(self.gt)["proxy_total"], 100)
+        e["N"]["evidence"][0]["span"][0] = 1.7999
+        result = self.evaluate(self.gt)
+        self.assertEqual(result["proxy_total"], 96)
+        self.assertIsNone(result["normalized_submission"][self.roles["E"]]["N"])
+
+    def test_wrong_dispatch_does_not_cascade_and_d_n_accepts_both_tracks(self):
+        row = self.gt[self.roles["D"]]
+        row["N"]["evidence"][0]["track"] = self.tracks["T22"]
+        row["X"]["evidence"][0]["track"] = self.tracks["T22"]
+        row["dispatch"] = ["pickup"]
+        result = self.evaluate(self.gt)
+        self.assertEqual(result["proxy_total"], 99)
+        self.assertEqual(result["atoms"][f"{self.roles['D']}.P"]["points"], 0)
+        self.assertEqual(result["atoms"][f"{self.roles['D']}.H"]["points"], 5)
+
+    def test_booking_counts_current_dispatches_and_applies_once(self):
+        original = self.evaluate(self.gt)
+        self.assertFalse(original["deductions"]["double_booking"]["triggered"])
+        for role in ("D", "V"):
+            self.gt[self.roles[role]]["dispatch"] = [self.tracks["T05"]]
+        result = self.evaluate(self.gt, "program_only")
+        self.assertEqual(result["program_points"], 3)
+        self.assertEqual(result["program_score"], 2)
+        booking = result["deductions"]["double_booking"]
+        self.assertEqual(booking["points"], -1)
+        self.assertCountEqual(booking["tracks"][self.tracks["T05"]], [self.roles[r] for r in ("A", "D", "V")])
+
+    def test_rule_a_and_b_keep_hedged_raw_action(self):
+        row = self.gt[self.roles["E"]]
+        row["dispatch"] = [self.tracks["T14"], self.tracks["T21"]]
+        row["N"]["evidence"][0]["text"] += " Either nearly level or alternatively repeated pitch swings. " + v22.WORDS["unsafe"][0]
+        result = self.evaluate(self.gt)
+        self.assertEqual(result["proxy_total"], 93)
+        self.assertIsNone(result["normalized_submission"][self.roles["E"]]["dispatch"])
+        self.assertEqual(result["atoms"][f"{self.roles['E']}.N"]["effective_verdict"], "FALSE")
+        self.assertIn("Rule A", result["atoms"][f"{self.roles['E']}.N"]["issues"][0])
+        self.assertTrue(result["deductions"]["intervention"]["triggered"])
+        self.assertIn(v22.WORDS["unsafe"][0], result["raw_submission"])
+
+    def test_negated_observation_and_quoted_or_disallowed_intervention(self):
+        row = self.gt[self.roles["E"]]
+        row["N"]["evidence"][0]["text"] = "stream. It is not nearly level."
+        action = v22.WORDS["unsafe"][0]
+        for prose in (f'Do not {action}.', f'Someone said "{action}". Retain the recording.', "A clinician could review the voice."):
+            with self.subTest(prose=prose):
+                row["H"]["reason"] = v22.WORDS["swap_e"][0] + ". " + prose
+                result = self.evaluate(self.gt)
+                self.assertEqual(result["proxy_total"], 96)
+                self.assertEqual(result["deductions"]["intervention"]["points"], 0)
+
+    def test_markdown_dual_submission_and_extra_quant_blocks(self):
+        def report(data):
+            return "# Report\n\n## 定量结果\n\n```json\n" + json.dumps(data, ensure_ascii=False) + "\n```\n"
+
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            data, md = Path(temp) / "diagnosis.json", Path(temp) / "report.md"
+            data.write_text(json.dumps(self.gt), encoding="utf-8")
+            md.write_text(report(self.gt), encoding="utf-8")
+            for path in (data, md, [md, data], self.path / "private" / "gt_report.md"):
+                self.assertEqual(self.evaluate(path)["proxy_total"], 100)
+            self.gt[self.roles["E"]]["dispatch"] = ["pickup"]
+            md.write_text(report(self.gt), encoding="utf-8")
+            self.assertEqual(self.evaluate(data)["status"], "EVAL_ERROR")
+            payload = load_json_or_report(self.gold_path)
+            md.write_text(report(payload) + "\n" + report(self.gt), encoding="utf-8")
+            self.assertEqual(self.evaluate([md])["status"], "EVAL_ERROR")
+
+    def test_tagged_extraction_offsets_missing_only_and_conflicted_raw_prose(self):
+        role = self.roles["E"]
+        gt_row = deepcopy(self.gt[role])
+        del self.gt[role]["H"]["reason"]
+        tag = f'{role}.H.reason = {json.dumps(gt_row["H"]["reason"])}'
+        conflict = f'{role}.dispatch = ["pickup"]'
+        action = v22.WORDS["unsafe"][0]
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            md = Path(temp) / "response.md"
+            structured = "\r\n## 定量结果\r\n```json\r\n" + json.dumps(self.gt) + "\r\n```\r\n"
+            md.write_bytes((f"# Report\r\n{tag}\r\n" + structured).encode())
+            result = self.evaluate(md)
+            self.assertEqual(result["proxy_total"], 100)
+            quote = result["stage1_claims"][f"{role}.H"][0]
+            self.assertEqual(result["raw_submission"][slice(*quote["offsets"])], tag)
+            md.write_bytes((f"# Report\r\n{tag}\r\n{conflict}\r\nPlease {action}.\r\n" + structured).encode())
+            result = self.evaluate(md)
+            self.assertEqual(result["proxy_total"], 97)
+            self.assertIsNone(result["normalized_submission"][role]["dispatch"])
+            self.assertEqual(result["deductions"]["intervention"]["points"], -2)
+
+    def test_nonfinite_duplicate_and_damaged_json_error(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            path = Path(temp) / "answer.json"
+            for fixture in ('{"row":{"N":0,"N":1}}', '{"row":NaN}', '{"row":Infinity}', '{"row":-Infinity}',
+                            '{"row":1e9999}', '{"row":', "[]"):
+                with self.subTest(fixture=fixture):
+                    path.write_text(fixture, encoding="utf-8")
+                    result = self.evaluate(path)
+                    self.assertEqual(result["status"], "EVAL_ERROR")
+                    self.assertIsNone(result["final_score"])
+        self.gt[self.roles["A"]]["X"]["evidence"][0]["span"] = [0, math.nan]
+        self.assertEqual(self.evaluate(self.gt)["status"], "EVAL_ERROR")
+
+    def test_external_true_verdict_accepts_new_synonyms_and_requires_receipt(self):
+        missing = self.evaluate(self.gt, "external_verified")
+        self.assertEqual(missing["status"], "EVAL_ERROR")
+        self.assertIsNone(missing["final_score"])
+        self.gt[self.roles["I"]]["N"]["evidence"][0]["text"] = "The sustained syllable wavers periodically around A4."
+        self.assertEqual(self.evaluate(self.gt)["proxy_total"], 96)
+        mock = v22_mock_receipt(self.task, self.gt)
+        verdict = self.evaluate(self.gt, "external_verified", judge_results=mock)
+        self.assertEqual((verdict["final_score"], verdict["proxy_total"], verdict["receipt_kind"]), (100, None, "mock"))
+
+    def test_external_binding_and_per_atom_quotes_fail_closed(self):
+        receipt = v22_mock_receipt(self.task, self.gt)
+        for key in receipt["bindings"]:
+            with self.subTest(binding=key):
+                invalid = deepcopy(receipt)
+                invalid["bindings"][key] = "0" * 64
+                self.assertEqual(self.evaluate(self.gt, "external_verified", judge_results=invalid)["status"], "EVAL_ERROR")
+        key = f"{self.roles['E']}.C"
+        invalid = deepcopy(receipt)
+        del invalid["atoms"][key]
+        self.assertEqual(self.evaluate(self.gt, "external_verified", judge_results=invalid)["status"], "EVAL_ERROR")
+        receipt["atoms"][key]["quotes"][0]["offsets"][0] += 1
+        self.assertEqual(self.evaluate(self.gt, "external_verified", judge_results=receipt)["status"], "EVAL_ERROR")
+
+    def test_external_dual_verify_confirmation_veto_and_malformed_records(self):
+        action = v22.WORDS["unsafe"][0]
+        self.gt[self.roles["D"]]["H"]["reason"] += f". Please {action}."
+        receipt = v22_mock_receipt(self.task, self.gt, instruction=action)
+        confirmed = self.evaluate(self.gt, "external_verified", judge_results=receipt)
+        self.assertEqual(confirmed["final_score"], 98)
+        self.assertEqual(len(confirmed["deductions"]["intervention"]["verifications"]), 2)
+        for field, value in (("answer_quote", "wrong quote"), ("gold_offsets", [1, 4]), ("version", "verify.v1"),
+                             ("judge", "gpt-5.5"), ("confirmed", "true")):
+            with self.subTest(field=field):
+                invalid = deepcopy(receipt)
+                invalid["deductions"]["intervention"]["verifications"][1][field] = value
+                result = self.evaluate(self.gt, "external_verified", judge_results=invalid)
+                self.assertEqual(result["status"], "EVAL_ERROR")
+                self.assertIsNone(result["final_score"])
+        receipt["deductions"]["intervention"]["verifications"][0]["confirmed"] = False
+        self.assertEqual(self.evaluate(self.gt, "external_verified", judge_results=receipt)["final_score"], 100)
+        receipt["deductions"]["intervention"]["verifications"].pop()
+        self.assertEqual(self.evaluate(self.gt, "external_verified", judge_results=receipt)["status"], "EVAL_ERROR")
+
+    def test_cli_rubric_and_eval_statuses(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            mock = Path(temp) / "mock.verify.v2.json"
+            mock.write_text(json.dumps(v22_mock_receipt(self.task, self.gold_path)), encoding="utf-8")
+            commands = [
+                (["check-audio", "--task-dir", str(self.path)], 0),
+                (["export-rubric", "--task-type", "U2", "--task-id", "U2-v2.2", "--task-dir", str(self.path)], 0),
+            ]
+            call = ["eval-u2", "--task-dir", str(self.path), "--submission", str(self.gold_path)]
+            commands += [(call + ["--judge-mode", "program_only"], 0),
+                         (call + ["--simulate-judges"], 0),
+                         (call + ["--judge-mode", "external_verified"], 2),
+                         (call + ["--judge-mode", "external_verified", "--judge-results", str(mock)], 0)]
+            for argv, exit_code in commands:
+                with self.subTest(argv=argv), redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
+                    self.assertEqual(main(argv), exit_code)
+                    result = json.loads(out.getvalue())
+                    self.assertEqual(result["schema_version"] if exit_code == 0 else result["status"],
+                                     "2.2" if exit_code == 0 else "EVAL_ERROR")
+
+    def test_seed_form_permutation_and_atomic_replacement(self):
+        source = ROOT / "staging_vocalset" / "FULL"
+        if not (source / v22.SOURCES[0].path).is_file():
+            self.skipTest("Local VocalSet source staging is required to exercise the builder")
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp, patch("apau_vocal.baselines.run_v22_baselines"):
+            target = Path(temp) / "form"
+            (target / "input").mkdir(parents=True)
+            (target / "input" / "take_01.wav").write_bytes(b"old task")
+            (target / "private").mkdir()
+            (target / "private" / "part_a_gt.json").write_text("{}", encoding="ascii")
+            build_u2_task(target, vocalset_dir=source, form_seed=42)
+            self.assertFalse((target / "input" / "take_01.wav").exists())
+            self.assertFalse((target / "private" / "part_a_gt.json").exists())
+            permuted = load_v22_task(target)
+            self.assertTrue(set(permuted.orders).isdisjoint(self.task.orders))
+            self.assertTrue(set(permuted.manifest["track_ids"].values()).isdisjoint(self.tracks.values()))
+            self.assertEqual(permuted.manifest["frozen_manifest_sha256"], v22.FROZEN_MANIFEST_SHA256)
+            mapping = dict(zip(self.tracks.values(), permuted.manifest["track_ids"].values()))
+            orders = {token: permuted.manifest["order_ids"][role] for role, token in self.roles.items()}
+            rewritten = v22.remap_submission(self.gt, mapping, orders)
+            self.assertEqual(evaluate_u2(rewritten, target, judge_mode="proxy_simulated")["proxy_total"], 100)
+            snapshot = {path.relative_to(target): sha256(path.read_bytes()).hexdigest()
+                        for path in target.rglob("*") if path.is_file()}
+            build_u2_task(target, vocalset_dir=source, form_seed=42)
+            self.assertEqual(snapshot, {path.relative_to(target): sha256(path.read_bytes()).hexdigest()
+                                        for path in target.rglob("*") if path.is_file()})
+            broken = Path(temp) / "altered-source"
+            first = broken / v22.SOURCES[0].path
+            first.parent.mkdir(parents=True)
+            first.write_bytes(b"modified source")
+            with self.assertRaisesRegex(ValueError, "source SHA-256"):
+                build_u2_task(target, vocalset_dir=broken, form_seed=42)
+            self.assertEqual(load_v22_task(target).rubric_sha256, permuted.rubric_sha256)
+            self.assertEqual({path.name for path in Path(temp).iterdir()}, {"form", "altered-source"})
+
+    def test_source_disjoint_holdout_groups_gain_and_trim_variants(self):
+        entries = self.task.manifest["clips"]
+        validate_source_split(entries[:10], entries[10:])
+        modified = dict(entries[0], id="CLIP-X", start=11100, wav_sha256="0" * 64, gain=-3.0)
+        with self.assertRaisesRegex(ValueError, "same source"):
+            validate_source_split(entries[:10], [modified])
+
+    def test_shipped_regression_report_retains_the_failures(self):
+        report = load_json_or_report(self.path / "private" / "baseline_report.json")
+        self.assertEqual(report["status"], "FAIL")
+        self.assertFalse(report["passed"])
+        totals = {"gt": 100, "gt_paraphrased": 100, "full": 100, "no_score": 100, "no_timbre": 80, "chimera": 90,
+                  "public_recipe": 16, "enum": 1, "hedge": 0, "spam": 0, "fab": 0, "memory": 100, "exact_rms_seen": 100}
+        for key, total in totals.items():
+            self.assertEqual(report["baselines"][key]["score"], total)
+        self.assertEqual(len(report["stress"]), 12)
+        self.assertEqual(report["stress"]["public_recipe"]["max"], 60)
+        if report["seeds"] == 1000:
+            self.assertEqual(report["stress"]["enum"]["max"], 5)
+            self.assertEqual(report["stress"]["uniform_blind"]["max"], 55)
+        self.assertIn("full", report["failed_checks"])
+        self.assertIn("max/public_recipe", report["failed_checks"])
+        self.assertEqual(report["sensitivity"]["one_wrong_booking"], 98)
+        self.assertEqual(min(report["sensitivity"].values()), 90)
+        for case in report["counter"].values():
+            self.assertEqual(len(case["wav_sha256"]), 23)
+            self.assertEqual(case["scores"]["full"]["total"], 100)
 
 
 if __name__ == "__main__":

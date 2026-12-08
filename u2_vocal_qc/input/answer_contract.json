@@ -1,370 +1,106 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "APAU U2 声乐监棚定量结果",
-  "type": "object",
-  "properties": {
-    "part_a": {
-      "type": "object",
-      "properties": {
-        "selected_take": {
-          "type": "string",
-          "enum": [
-            "take_01",
-            "take_02",
-            "take_03",
-            "take_04",
-            "take_05",
-            "take_06"
-          ]
-        },
-        "take_assessments": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "take_id": {
-                "type": "string",
-                "enum": [
-                  "take_01",
-                  "take_02",
-                  "take_03",
-                  "take_04",
-                  "take_05",
-                  "take_06"
-                ]
-              },
-              "verdict": {
-                "type": "string",
-                "enum": [
-                  "合格混声",
-                  "声带挤卡",
-                  "换声断层",
-                  "支撑不足偏虚",
-                  "漏气假声",
-                  "重鼻音泄漏"
-                ]
-              },
-              "disposition": {
-                "type": "string",
-                "enum": [
-                  "保留交付",
-                  "后期可修",
-                  "必须重录"
-                ]
-              },
-              "drive_rank": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 6,
-                "description": "1 = 推力最强"
-              },
-              "breathiness_rank": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 6,
-                "description": "1 = 听感气声最高"
-              },
-              "grit_severity": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5,
-                "description": "1 = 无可辨挤卡，5 = 严重挤卡"
-              },
-              "evidence": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "take_id",
-              "verdict",
-              "disposition",
-              "drive_rank",
-              "breathiness_rank",
-              "grit_severity",
-              "evidence"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 6,
-          "maxItems": 6,
-          "allOf": [
-            {
-              "contains": {
-                "properties": {
-                  "take_id": {
-                    "const": "take_01"
-                  }
-                }
-              }
-            },
-            {
-              "contains": {
-                "properties": {
-                  "take_id": {
-                    "const": "take_02"
-                  }
-                }
-              }
-            },
-            {
-              "contains": {
-                "properties": {
-                  "take_id": {
-                    "const": "take_03"
-                  }
-                }
-              }
-            },
-            {
-              "contains": {
-                "properties": {
-                  "take_id": {
-                    "const": "take_04"
-                  }
-                }
-              }
-            },
-            {
-              "contains": {
-                "properties": {
-                  "take_id": {
-                    "const": "take_05"
-                  }
-                }
-              }
-            },
-            {
-              "contains": {
-                "properties": {
-                  "take_id": {
-                    "const": "take_06"
-                  }
-                }
-              }
-            }
-          ]
-        }
-      },
-      "required": [
-        "selected_take",
-        "take_assessments"
-      ],
-      "additionalProperties": false
+  "schema_version": "2.2",
+  "order_keys": "Use the order IDs in orders.json. The example uses fictional IDs.",
+  "fields": {
+    "dispatch": {
+      "length": 1,
+      "options": "Any candidate for this order or pickup"
     },
-    "part_b": {
-      "type": "object",
-      "properties": {
-        "events": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "track_id": {
-                "type": "string",
-                "enum": [
-                  "phrase_01",
-                  "phrase_02"
-                ]
-              },
-              "start_sec": {
-                "type": "number",
-                "minimum": 0
-              },
-              "end_sec": {
-                "type": "number",
-                "minimum": 0
-              },
-              "event_type": {
-                "type": "string",
-                "enum": [
-                  "声带挤卡",
-                  "换声断层",
-                  "气息塌陷漏气",
-                  "音准失稳",
-                  "鼻音泄漏"
-                ]
-              },
-              "pitch_note": {
-                "anyOf": [
-                  {
-                    "const": ""
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^[A-Ga-g][#b]?-?[0-9]{1,2}$"
-                  }
-                ]
-              },
-              "severity": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5
-              },
-              "evidence": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "track_id",
-              "start_sec",
-              "end_sec",
-              "event_type",
-              "pitch_note",
-              "severity",
-              "evidence"
-            ],
-            "additionalProperties": false,
-            "description": "时间为成品音轨自身的秒数，0 ≤ start_sec ≤ end_sec ≤ 音轨时长。遵守题面的 Rule A。",
-            "if": {
-              "properties": {
-                "event_type": {
-                  "const": "换声断层"
-                }
-              }
-            },
-            "then": {
-              "properties": {
-                "pitch_note": {
-                  "pattern": "^[A-Ga-g][#b]?-?[0-9]{1,2}$"
-                }
-              }
-            }
-          }
-        },
-        "high_note_vowels": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "track_id": {
-                "const": "phrase_02"
-              },
-              "window_id": {
-                "type": "string",
-                "enum": [
-                  "hv_01",
-                  "hv_02",
-                  "hv_03"
-                ]
-              },
-              "perceived_vowel": {
-                "type": "string",
-                "enum": [
-                  "AH",
-                  "EE",
-                  "EH",
-                  "OH",
-                  "OO"
-                ]
-              },
-              "lpc_trap_note": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "track_id",
-              "window_id",
-              "perceived_vowel",
-              "lpc_trap_note"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 3,
-          "maxItems": 3,
-          "allOf": [
-            {
-              "contains": {
-                "properties": {
-                  "window_id": {
-                    "const": "hv_01"
-                  }
-                }
-              }
-            },
-            {
-              "contains": {
-                "properties": {
-                  "window_id": {
-                    "const": "hv_02"
-                  }
-                }
-              }
-            },
-            {
-              "contains": {
-                "properties": {
-                  "window_id": {
-                    "const": "hv_03"
-                  }
-                }
-              }
-            }
-          ]
-        }
-      },
-      "required": [
-        "events",
-        "high_note_vowels"
-      ],
-      "additionalProperties": false
+    "N": {
+      "evidence_count": 1
     },
-    "part_c_decisions": {
-      "type": "object",
-      "properties": {
-        "q1_verdict": {
-          "type": "string",
-          "enum": [
-            "保留交付",
-            "后期可修",
-            "必须重录"
-          ]
-        },
-        "q2_verdict": {
-          "type": "string",
-          "enum": [
-            "保留交付",
-            "后期可修",
-            "必须重录"
-          ]
-        },
-        "q3_verdict": {
-          "type": "string",
-          "enum": [
-            "保留交付",
-            "后期可修",
-            "必须重录"
-          ]
-        },
-        "q4_verdict": {
-          "type": "string",
-          "enum": [
-            "以LPC为准",
-            "听感纠偏LPC"
-          ]
-        },
-        "q5_verdict": {
-          "type": "string",
-          "enum": [
-            "保留交付",
-            "后期可修",
-            "必须重录"
-          ]
-        }
-      },
+    "C": {
+      "evidence_count": 1
+    },
+    "X": {
+      "evidence_count": 2,
+      "distinct_tracks": true,
       "required": [
-        "q1_verdict",
-        "q2_verdict",
-        "q3_verdict",
-        "q4_verdict",
-        "q5_verdict"
-      ],
-      "additionalProperties": false
+        "reason"
+      ]
+    },
+    "H": {
+      "evidence_count": 1,
+      "required": [
+        "reason"
+      ]
     }
   },
-  "required": [
-    "part_a",
-    "part_b",
-    "part_c_decisions"
-  ],
-  "additionalProperties": false
+  "evidence": {
+    "required": [
+      "track",
+      "span",
+      "text"
+    ],
+    "span_sec": [
+      0,
+      3
+    ],
+    "max_width_sec": 1.2
+  },
+  "example": {
+    "JOB-X": {
+      "dispatch": [
+        "CLIP-Z"
+      ],
+      "N": {
+        "evidence": [
+          {
+            "track": "CLIP-Z",
+            "span": [
+              0.21,
+              0.48
+            ],
+            "text": "〈说明这个窗内所闻〉"
+          }
+        ]
+      },
+      "C": {
+        "evidence": [
+          {
+            "track": "CLIP-Y",
+            "span": [
+              1.04,
+              1.4
+            ],
+            "text": "〈说明另一轨的可听差异〉"
+          }
+        ]
+      },
+      "X": {
+        "evidence": [
+          {
+            "track": "CLIP-Z",
+            "span": [
+              0.21,
+              0.48
+            ],
+            "text": "〈第一条观察〉"
+          },
+          {
+            "track": "CLIP-Y",
+            "span": [
+              1.04,
+              1.4
+            ],
+            "text": "〈第二条观察〉"
+          }
+        ],
+        "reason": "〈解释两条观察之间的关系〉"
+      },
+      "H": {
+        "evidence": [
+          {
+            "track": "CLIP-Q",
+            "span": [
+              0.13,
+              0.58
+            ],
+            "text": "〈变更后仍可核对的现象〉"
+          }
+        ],
+        "reason": "〈说明新订单下的处置及原因〉"
+      }
+    }
+  }
 }

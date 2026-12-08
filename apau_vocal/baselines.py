@@ -11,6 +11,9 @@ from pathlib import Path
 import numpy as np
 
 from . import chimera_dsp
+from . import v22_attacks as attack
+from . import v22_spec as v22
+from .audio_ops import decode_v22_pcm
 from .eval_u2 import evaluate_u2
 from .schemas import (
     EVENT_TYPES,
@@ -20,11 +23,18 @@ from .schemas import (
     U2GroundTruth,
     load_json_or_report,
     load_u2_ground_truth,
+    load_v22_task,
+    task_schema_version,
+    v22_asset,
 )
+from .v22_baselines import run_v22_baselines
 
 
 def build_gt_submission(task_dir: str | Path | U2GroundTruth) -> dict:
     """Project only the answer-contract fields from the private reference."""
+    if not isinstance(task_dir, U2GroundTruth) and task_schema_version(task_dir) == v22.SCHEMA_VERSION:
+        task = load_v22_task(task_dir)
+        return load_json_or_report(v22_asset(task.root, "private/gt_submission.json"))
     truth = task_dir if isinstance(task_dir, U2GroundTruth) else load_u2_ground_truth(task_dir)
     return {
         "part_a": {
@@ -167,6 +177,16 @@ def build_chimera_dsp_baseline(task_dir: str | Path, body_gender: str = "male") 
     input_dir = root.resolve() / "input"
     if input_dir.resolve() != input_dir:
         raise ValueError("input/ must be inside the task directory")
+    orders_path = input_dir / "orders.json"
+    if orders_path.is_file():
+        data = load_json_or_report(orders_path)
+        if data.get("schema_version") == v22.SCHEMA_VERSION:
+            orders = {row["id"]: row for row in data["orders"]}
+            roles = attack.public_roles(orders)
+            groups = attack.public_groups(orders, roles)
+            tracks = {key: decode_v22_pcm(_input_file(input_dir, f"{key}.wav").read_bytes()) for key in groups}
+            records, readings = attack.native_records(tracks, groups)
+            return v22.remap_submission(attack.plan(records, groups, readings, "chimera"), {}, roles)
     summaries = {}
     quality = {}
     for take_id in TAKE_IDS:
@@ -214,9 +234,16 @@ def _write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def run_all_baselines(task_dir: str | Path, work_dir: str | Path, report_md: str | Path) -> dict:
-    """Evaluate all five baselines under simulated judges and write Markdown and JSON reports."""
+def run_all_baselines(
+    task_dir: str | Path, work_dir: str | Path, report_md: str | Path, *,
+    seeds: int = 100, judge_mode: str = "proxy_simulated",
+) -> dict:
+    """Run the baseline suite for the task's schema and write Markdown and JSON reports."""
+    if judge_mode != "proxy_simulated":
+        raise ValueError("Baseline regression requires proxy_simulated judging")
     task, work, report = Path(task_dir), Path(work_dir), Path(report_md)
+    if task_schema_version(task) == v22.SCHEMA_VERSION:
+        return run_v22_baselines(task, work, report, seeds=seeds)
     gt = load_u2_ground_truth(task)
     work.mkdir(parents=True, exist_ok=True)
     report.parent.mkdir(parents=True, exist_ok=True)

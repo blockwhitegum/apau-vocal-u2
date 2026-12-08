@@ -9,12 +9,13 @@ import zlib
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+from . import v22_spec as v22
 from .audio_ops import check_task_audio
 from .baselines import run_all_baselines
 from .build_u2_task import DEFAULT_TASK_DIR, DEFAULT_VOCALSET_DIR, build_u2_task
 from .eval_u2 import evaluate_u2
 from .fetch_vocalset import ARCHIVES, RangeZipReader, profile_candidates
-from .schemas import build_u2_rubric_skeleton, load_json_or_report, load_part_c_anchors
+from .schemas import LEGACY_SCHEMA_VERSION, build_u2_rubric_skeleton, load_json_or_report, load_part_c_anchors, load_u2_rubric
 
 
 def _emit(data, out: Path | None = None) -> None:
@@ -31,22 +32,31 @@ def _eval(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         result = {"status": "EVAL_ERROR", "error": f"Failed to load judge_results: {exc}", "final_score": None}
     else:
-        result = evaluate_u2(args.diagnosis, args.task_dir, judge_results=judge, simulate_judges=args.simulate_judges)
+        submission = args.diagnosis[0] if len(args.diagnosis) == 1 else args.diagnosis
+        result = evaluate_u2(submission, args.task_dir, judge_results=judge,
+                             simulate_judges=args.simulate_judges, judge_mode=args.judge_mode)
     _emit(result, args.out)
     return 0 if result["status"] == "OK" else 2
 
 
 def _baselines(args: argparse.Namespace) -> int:
-    report = run_all_baselines(args.task_dir, args.work_dir, args.report_md)
-    _emit({name: {"score": item["score"], "passed": item["passed"]} for name, item in report["baselines"].items()})
-    return 0 if report["passed"] else 1
+    report = run_all_baselines(args.task_dir, args.work_dir, args.report_md, seeds=args.seeds, judge_mode=args.judge_mode)
+    scores = {name: {"score": item["score"], "passed": item["passed"]} for name, item in report["baselines"].items()}
+    if report.get("schema_version") == v22.SCHEMA_VERSION:
+        _emit({"status": report["status"], "judge_mode": report["judge_mode"], "seeds": report["seeds"],
+               "baselines": scores, "seed_maxima": {key: item["max"] for key, item in report["stress"].items()},
+               "failed_checks": report["failed_checks"]})
+        return int(args.enforce_thresholds and not report["passed"])
+    _emit(scores)
+    return int(not report["passed"])
 
 
 def _rubric(args: argparse.Namespace) -> int:
-    anchors = args.anchors
-    if anchors is None and args.task_dir is not None:
-        anchors = args.task_dir / "private" / "part_c_anchors.json"
-    _emit(build_u2_rubric_skeleton(args.task_id, load_part_c_anchors(anchors) if anchors else None), args.out)
+    if args.task_dir is not None:
+        rubric = load_u2_rubric(args.task_dir, args.task_id)
+    else:
+        rubric = build_u2_rubric_skeleton(args.task_id, load_part_c_anchors(args.anchors) if args.anchors else None)
+    _emit(rubric, args.out)
     return 0
 
 
@@ -59,7 +69,8 @@ def _audio(args: argparse.Namespace) -> int:
 
 
 def _build_task(args: argparse.Namespace) -> int:
-    _emit(build_u2_task(args.task_dir, vocalset_dir=args.vocalset_dir))
+    _emit(build_u2_task(args.task_dir, vocalset_dir=args.vocalset_dir,
+                        schema_version=args.schema_version, form_seed=args.form_seed))
     return 0
 
 
@@ -94,16 +105,21 @@ def main(argv: list[str] | None = None) -> int:
 
     evaluate = commands.add_parser("eval-u2", help="score a U2 diagnosis")
     evaluate.add_argument("--task-dir", type=Path, required=True)
-    evaluate.add_argument("--diagnosis", "--submission", type=Path, required=True)
+    evaluate.add_argument("--diagnosis", "--submission", type=Path, action="append", required=True,
+                          help="JSON or Markdown submission (repeat to provide both)")
     evaluate.add_argument("--judge-results", type=Path)
-    evaluate.add_argument("--simulate-judges", action="store_true")
+    evaluate.add_argument("--judge-mode", choices=v22.JUDGE_MODES)
+    evaluate.add_argument("--simulate-judges", action="store_true", help="use proxy_simulated judging")
     evaluate.add_argument("--out", type=Path)
     evaluate.set_defaults(run=_eval)
 
-    baselines = commands.add_parser("run-baselines", help="evaluate the five U2 baseline submissions")
+    baselines = commands.add_parser("run-baselines", help="replay the task's baseline suite")
     baselines.add_argument("--task-dir", type=Path, required=True)
     baselines.add_argument("--work-dir", type=Path, required=True)
     baselines.add_argument("--report-md", type=Path, required=True)
+    baselines.add_argument("--judge-mode", choices=v22.JUDGE_MODES, default="proxy_simulated")
+    baselines.add_argument("--seeds", type=int, default=100, help="v2.2 relabeling seeds per family")
+    baselines.add_argument("--enforce-thresholds", action="store_true", help="exit 1 if a v2.2 redline fails")
     baselines.set_defaults(run=_baselines)
 
     export = commands.add_parser("export-rubric", help="export the MU v2.6 Stage 0 rubric")
@@ -122,8 +138,11 @@ def main(argv: list[str] | None = None) -> int:
     audio.set_defaults(run=_audio)
 
     build = commands.add_parser("build-u2-task", help="assemble the real-audio U2 task from local VocalSet WAVs")
-    build.add_argument("--vocalset-dir", type=Path, default=DEFAULT_VOCALSET_DIR, help="local VocalSet FULL directory")
-    build.add_argument("--task-dir", type=Path, default=DEFAULT_TASK_DIR)
+    build.add_argument("--vocalset-dir", "--source-dir", type=Path, default=DEFAULT_VOCALSET_DIR,
+                       help="local VocalSet FULL directory")
+    build.add_argument("--task-dir", "--out-dir", type=Path, default=DEFAULT_TASK_DIR)
+    build.add_argument("--schema-version", choices=(LEGACY_SCHEMA_VERSION, v22.SCHEMA_VERSION), default=v22.SCHEMA_VERSION)
+    build.add_argument("--form-seed", type=int, default=v22.DEFAULT_FORM_SEED)
     build.set_defaults(run=_build_task)
 
     fetch = commands.add_parser("fetch-vocalset", help="list or selectively extract WAVs from a remote VocalSet ZIP")

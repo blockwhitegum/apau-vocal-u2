@@ -1,66 +1,73 @@
-# APAU U2 vocal diagnosis and evaluation
+# APAU U2 v2.2 · Pure Native Route B Vocal QC
 
 **English** | [简体中文](README.zh-CN.md)
 
-This standalone package implements the 100-point U2 rubric with the APAU v3.1 and MU v2.6 scoring stages. It uses Python 3.10 or later with the packages in `requirements.txt`. Evaluation, DSP analysis, and baseline runs work offline. [Design specification](DESIGN_U2.md)
+The development form contains 23 continuous three-second clips from 23 VocalSet 1.1 recordings by seven singers. Total listening time is **69.000 s**. All 23 anonymous WAVs are mono 48 kHz PCM_24, with active RMS at −30.0 dBFS. Production uses a sample-index trim, polyphase resampling, a 25 ms cosine fade at each edge, and a single constant gain before PCM encoding. [Frozen design](DESIGN_U2_v2.md) · [VocalSet attribution and processing](u2_vocal_qc/LICENSE_AND_CREDITS.md)
 
-## CLI quickstart
+Five work orders use four candidate groups of 4, 4, 10, and 5 clips. MU v2.6 scores five atoms per order, with **PROGRAM 5 / TEXT 95 / AUDIO 0**. The positive-score layers are L1 at 40 points across 10 atoms, L2 at 24 across 4, and L3 at 36 across 11. The rubric defines two deductions for duplicate current bookings and explicit destructive intervention.
 
-Run these commands from the package directory with the Python environment that has NumPy, SciPy, and SoundFile.
+## Offline CLI
 
-~~~sh
-python -m apau_vocal build-u2-task --source-dir staging_vocalset --out-dir u2_vocal_qc
-python -m apau_vocal check-audio u2_vocal_qc
-python -m apau_vocal export-rubric --task-type U2 --task-id apau_u2_vocal_qc_01 --task-dir u2_vocal_qc --out u2_vocal_qc/private/rubric.json
-python -m apau_vocal eval-u2 --task-dir u2_vocal_qc --diagnosis u2_vocal_qc/private/gt_report.md --simulate-judges
-python -m apau_vocal eval-u2 --task-dir u2_vocal_qc --diagnosis submission/report.md --judge-results judge.json --out work/score.json
-python -m apau_vocal run-baselines --task-dir u2_vocal_qc --work-dir work_real_baselines --report-md u2_vocal_qc/private/baseline_report.md
+From the repository root, set `APAU_PYTHON311` to the provisioned Python 3.11 executable with `numpy`, `scipy`, and `soundfile`. Rebuilding requires the local VocalSet 1.1 `staging_vocalset/FULL` directory.
+
+~~~powershell
+$py = $env:APAU_PYTHON311
+$task = 'u2_vocal_qc'
+$work = 'work_real_baselines'
+$gt = "$task/private/gt_submission.json"
+
+& $py -B -X utf8 -m apau_vocal build-u2-task --schema-version 2.2 --vocalset-dir staging_vocalset/FULL --task-dir $task --form-seed 67731
+& $py -B -X utf8 -m apau_vocal check-audio --task-dir $task
+& $py -B -X utf8 -m apau_vocal export-rubric --task-type U2 --task-id U2-v2.2 --task-dir $task
+& $py -B -X utf8 -m apau_vocal eval-u2 --task-dir $task --submission $gt --judge-mode program_only
+& $py -B -X utf8 -m apau_vocal eval-u2 --task-dir $task --submission $gt --judge-mode proxy_simulated
+& $py -B -X utf8 -m apau_vocal eval-u2 --task-dir $task --submission $gt --judge-mode external_verified --judge-results "$work/gt.verify.v2.json"
+& $py -B -X utf8 -m apau_vocal run-baselines --task-dir $task --work-dir $work --report-md "$task/private/baseline_report.md" --judge-mode proxy_simulated --seeds 1000
+& $py -B -X utf8 -m apau_vocal run-baselines --task-dir $task --work-dir "$work/enforced" --report-md "$work/enforced/baseline_report.md" --judge-mode proxy_simulated --seeds 1000 --enforce-thresholds
+& $py -B -X utf8 -m unittest discover -s tests -v
 ~~~
 
-Submit `u2_diagnosis.json` or a Markdown report with a fenced `json` block under `定量结果`. The evaluator returns the PROGRAM scores and five `pending_judge_checks`. Pass a judge file such as `{"U2_C1": "TRUE", "U2_C2": "UNKNOWN", "D_DSP_OVERCLAIM": "FALSE"}` to score TEXT checks. `--simulate-judges` scores the structured Part C decisions against the private anchors. The baseline runner uses this mode, writes both Markdown and JSON, and exits with status 1 if a baseline misses its redline.
+The default form seed `67731` recreates `T01.wav`–`T23.wav` with the frozen byte hashes. Other seeds change the anonymous track and order IDs and the work-order display order. `--schema-version 1.0` builds the legacy task using a separate `--task-dir`. The build aliases `--source-dir` and `--out-dir` and the evaluation alias `--diagnosis` remain available. [Legacy design](DESIGN_U2.md)
 
-Omitted take assessments, events, and vowel windows count as misses. Part A rank scoring uses a complete set of take ranks, with ties allowed.
+Submit a JSON file or a Markdown report with a fenced `json` block under `定量结果`. Repeat `--submission` to supply both. Their structured answers must agree. Optional Markdown lines of the form `JOB-X.H.reason = "quoted reasoning"` can fill missing fields when they use the actual order ID. The evaluator preserves the original documents and the offsets of those lines. [Candidate instructions](u2_vocal_qc/input/prompt.md) · [Submission contract](u2_vocal_qc/input/answer_contract.json)
 
-## Task files
-
-| File | Contents |
+| Judge mode | v2.2 result |
 | --- | --- |
-| `input/take_01.wav` through `input/take_06.wav` | The six Part A takes, each 6–12 seconds |
-| `input/phrase_01.wav` and `input/phrase_02.wav` | The Part B phrases, each 15–28 seconds |
-| `input/high_note_windows.json` | Optional public `windows` array with `window_id`, `start_sec` and `end_sec` for LPC predictions |
-| `private/part_a_gt.json` | `selected_take`, `unsafe_takes`, and `take_assessments` with the verdict, disposition and ranks |
-| `private/part_b_events_gt.csv` | `track_id,start_sec,end_sec,event_type,pitch_note,severity,difficulty,event_id` |
-| `private/part_b_optional_events.csv` | Optional events with the same time and type columns, with `track_id` blank for either phrase |
-| `private/part_b_decoys.csv` | `track_id,start_sec,end_sec,decoy_type` |
-| `private/part_b_vowels_gt.json` | `high_note_vowels` with `track_id`, `window_id` and `perceived_vowel` |
-| `private/part_c_anchors.json` | An `anchors` array with `anchor_id` (`q1`–`q5`), `verdict`, `requires_spec`, `q`, `gt`, `pass` and `fail` |
+| `program_only` | `program_score` and the booking deduction. TEXT and total are null. |
+| `proxy_simulated` | `proxy_total` from controlled TEXT fixtures. `--simulate-judges` selects this mode. |
+| `external_verified` | `final_score` from a complete hash-bound judge receipt. A missing or invalid receipt or conflicting structured submission returns `EVAL_ERROR` with exit code 2. |
 
-Use 48 kHz mono PCM_24 WAVs with peaks below 0 dBFS and a total duration of at most 180 seconds. The acoustic baseline reads the public WAVs and window times from `input/`.
+### External receipts
 
-Inside `requires_spec`, a list requires every element. Use `{"all": [...]}` or `{"any": [...]}` for nested predicates. A metric comparison such as `"U2_A2_VERDICT_ACC>=0.50"` uses an objective evaluation result. The selectors below use individual Part A or Part B hits.
+Supply the receipt path to `--judge-results`. The receipt uses `schema_version: "2.2"`, `protocol: "verify.v2"`, and a `bindings` object from `receipt_bindings(task, prepare_submission(submission, task.orders))` in `apau_vocal.v22_eval`. Use `load_v22_task` from `apau_vocal.schemas` to load the checked form.
 
-| Selector | Example |
-| --- | --- |
-| `selected_take`, `take_verdict`, `take_disposition`, `take_hit` | `{"take_verdict": {"take_id": "take_02", "verdict": "声带挤卡"}}` |
-| `event_hit`, `pitch_hit` | `{"event_hit": "e03"}` or `{"pitch_hit": {"track_id": "phrase_01", "event_type": "换声断层"}}` |
-| `vowel_hit` | `{"vowel_hit": "hv_01"}` |
+`atoms` maps each of the 20 TEXT atom IDs to its `judge` (`gpt-5.5`), `verdict` (`TRUE` or `FALSE`), and `quotes`. Each quote has `quote`, `offsets`, and an optional `document` name (`submission` by default, `report` for a second document). Offsets are half-open character indices in the original UTF-8 decoded text. A TRUE verdict requires a quote.
 
-String selectors also work, for example `"VOWEL_HIT:hv_01"`. `take_hit` requires both the verdict and disposition to earn credit. `event_hit` means the event matched, and `pitch_hit` also requires a correct pitch note. For structured prerequisites, the exported check keeps the original `requires_spec` and uses the evaluator's `AUX.U2_Cn_REQUIRES` result in `requires`. Supply task-specific anchors when exporting the frozen rubric.
+`deductions.intervention.reviews` contains the initial `gpt-5.5` and `gemini` records, each with its `judge`, Boolean `triggered`, and `quotes`. If either triggers, `verifications` must contain both independent records with `judge`, `version` (`verify.v2`), `deduction_id` (`intervention`), `answer_quote`, `answer_offsets`, `gold_atom`, `gold_quote`, `gold_offsets`, and Boolean `confirmed`. The gold offsets refer to that atom's `gt` string. Both reviews must confirm the same instruction to deduct two points. Mark test receipts with `mock: true`. [Receipt fixtures](tests/test_u2_pipeline.py)
 
-## VocalSet curation
+## Frozen red-team result
 
-~~~sh
-python -m apau_vocal fetch-vocalset --archive vocalset11 --list --pattern "*.wav"
-python -m apau_vocal fetch-vocalset --archive annotated --pattern "path/from/list/*.wav" --out-dir work/vocalset
-python -m apau_vocal profile-candidates --wav-dir work/vocalset --body-gender female --out-csv work/candidates.csv
-~~~
+**Anti-hack acceptance failed.** These are proxy scores from the same 23 recordings. The 12 seed families vary anonymous IDs and trial order. Jitter and gain trials probe sensitivity on the same sources.
 
-The downloader reads the archive directory and the selected member ranges, and verifies CRC32 before publishing each file. Profiling writes a CSV and companion JSON with pitch, formants, LPC vowel, Chimera scales and detected breaks. The Python functions `audio_ops.apply_nasal_coupling`, `audio_ops.sequence_clips` and `audio_ops.write_wav_24bit_48k` prepare the task WAVs and sequencing timestamps.
+| Submission | Fixed-form score | Maximum over 1,000 seeds |
+| --- | ---: | ---: |
+| Author GT and paraphrased GT | 100 | — |
+| Full targeted DSP | 100 | 100 |
+| DSP without score matching | 100 | 100 |
+| DSP without targeted timbre decisions | 80 | 80 |
+| Native Chimera with the order adapter | 90 | 90 |
+| Zero-audio public recipe | 16 | 60 |
+| Random-window blind | — | 55 |
+| Empty and paraphrased blind | 1 | — |
+| Enum reverse engineer | 1 | 5 |
+| Global, pool, and row-only constants | 1 / 3 / 5 | — |
+| HEDGE, SPAM, and FAB | 0 / 0 / 0 | — |
+| Known-form waveform fingerprint / exact RMS replay | 100 / 100 | 100 / — |
 
-## Tests
+`run-baselines` defaults to 100 seeds. Report generation exits 0 while preserving every failed check. `--enforce-thresholds` exits 1 when a registered attack exceeds its redline, including 30 for DSP and 5 for text-only blind attacks. On this form the expected enforced exit is 1. The independent frozen `--check-design` command uses the supplied `verify_v22_redteam.py` and exits 0 when the measured block is reproduced. [Full baseline report](u2_vocal_qc/private/baseline_report.md) · [Frozen verification commands](DESIGN_U2_v2.md#91-当下即可运行的验收)
 
-~~~sh
-python -m unittest discover -s tests -v
-~~~
+## Delivery and data boundaries
 
-Tests synthesize vocal takes and phrases, exercise the scoring and judge checks, verify archive extraction without network access, and evaluate all five baseline redlines on a complete task.
+The **December 10** delivery is the reproducible native development form and its failed acceptance record. **Phase 2** still requires independent expert gold and agreement measurements, formal TEXT results, source-disjoint held-out audio-model evaluation, and publication sandbox validation.
+
+Distribute `u2_vocal_qc/input/` with the audio credits. Keep `u2_vocal_qc/private/` and the author design in the evaluation environment. The private directory contains source and WAV hashes, perceptual anchors, the rubric, GT submissions and reports, and the measured baseline outputs. [Open the task](u2_vocal_qc/TASK.md) · [Code license](LICENSE) · [Audio license and credits](u2_vocal_qc/LICENSE_AND_CREDITS.md)
