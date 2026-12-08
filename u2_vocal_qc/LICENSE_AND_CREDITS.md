@@ -1,13 +1,7 @@
-# License and credits
+# VocalSet license and credits
 
-The 23 audio excerpts are adapted from **VocalSet 1.1 (`VocalSet11`)** by Julia Wilkins,
-Prem Seetharaman, Alison Wahl, and Bryan Pardo, published with *VocalSet: A Singing
-Voice Dataset*, ISMIR 2018. The dataset is licensed under the Creative Commons
-Attribution 4.0 International license (CC BY 4.0). [VocalSet 1.1 archive](https://doi.org/10.5281/zenodo.1442513) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
+The WAV files in `input/` are adapted from **VocalSet** by Julia Wilkins, Prem Seetharaman, Alison Wahl, and Bryan Pardo (ISMIR 2018). [VocalSet on Zenodo](https://doi.org/10.5281/zenodo.1193957) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 
-Each published audition uses the following four processing steps.
+The eight mixes use 44 VocalSet source WAVs and 81 disjoint source intervals. Every vocal sound comes from native recordings. The mix uses excerpting, mono downmixing, sample-rate conversion, level changes, crossfading, layering, mastering, and PCM encoding. It contains zero synthetic vocal defects, pitch shifts, or generated vocal layers.
 
-1. Lossless sample-index trim of one continuous three-second passage from its source recording.
-2. One 44.1 kHz to 48 kHz polyphase resample at the original playback speed. This conversion adds no native resolution.
-3. A 25 ms cosine fade at each edge.
-4. One constant scalar gain to −30.0 dBFS active RMS, followed by encoding in a mono 24-bit PCM WAV container.
+The private source manifest records the relative source paths, SHA-256 hashes, and sample intervals. The software license is in the repository's `LICENSE`.

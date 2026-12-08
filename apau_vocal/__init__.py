@@ -1,1 +1,1 @@
-"""APAU U2 vocal diagnosis and evaluation tools."""
+"""U2-Vocal v3.0 listening benchmark and evaluation tools."""

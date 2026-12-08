@@ -1,375 +1,54 @@
-# U2 v2.2 作者参考
+# U2-Vocal v3.0 reference verification
 
-本参考来自冻结的局部素材、乐谱和最终波形。独立专家听审和正式 TEXT 裁决属于 Phase 2。
+Ground truth scored **100.00/100** with simulated judges.
+SourceLedger verified 81 disjoint intervals across 44 files and SHA-256 hashes.
 
-## J7924
+All 8 WAVs are 48 kHz mono PCM_24, totaling 94.80 s.
+The 846-band sweep had 0 perfect W1024–W8192 separators.
 
-- P · Dispatch T14.
-- N · The G3 stream tail is relatively steady and fits under narration.（T14 at 1.69–2.57 s）
-- C · The same low stream tail has repeated periodic pitch motion.（T21 at 1.69–2.57 s）
-- X · Compare the frication entering the vowel on the same word in both takes.（T14 at 1.38–1.58 s; T21 at 1.32–1.52 s）
-- H · Removing narration makes the periodic tail suitable for the exposed line.（T21 at 1.69–2.57 s）
+| Track | Duration (s) | Peak (dBFS) | RMS (dBFS) |
+| --- | ---: | ---: | ---: |
+| mix_01 | 3.80 | -3.622 | -18.000 |
+| mix_02 | 3.80 | -4.178 | -18.000 |
+| mix_03 | 3.80 | -4.138 | -18.000 |
+| mix_04 | 3.80 | -4.571 | -18.000 |
+| mix_05 | 3.80 | -4.416 | -18.000 |
+| mix_06 | 3.80 | -4.973 | -18.000 |
+| scene_01 | 40.00 | -1.500 | -17.563 |
+| scene_02 | 32.00 | -1.500 | -17.167 |
 
-## J7945
+## Core masking AUCs
 
-- P · Dispatch T02.
-- N · The A4 ben tail has periodic pitch motion after the landing.（T02 at 1.74–2.45 s）
-- C · The same high ben tail is relatively steady.（T11 at 1.74–2.45 s）
-- X · Both takes trace the same written descent before the sustained endings diverge.（T02 at 0.98–1.56 s; T11 at 1.00–1.62 s）
-- H · The steadier tail at the same pitch suits the guide.（T11 at 1.74–2.45 s）
+- `below_400_hz` = 0.375
+- `tilt_above_2500_below_1000` = 0.500
+- `spectral_flatness` = 0.500
+- `spectral_bandwidth` = 0.500
+- `crest_factor` = 0.500
+- `presence_3k_8k` = 0.375
 
-## J6240
+## Lead events
 
-- P · Dispatch T05.
-- N · The airy continuous /a/ turn returns to G3 at about 2.490 s, inside the main tolerance.（T05 at 2.32–2.73 s）
-- C · The competing turn returns to the same note earlier, at about 2.220 s.（T23 at 2.02–2.44 s）
-- X · The alternative reaches C4 later but returns to G3 earlier and holds the crest for less time.（T05 at 1.01–1.45 s; T23 at 1.22–1.66 s）
-- H · Retain the main turn and reserve the earlier return for the simultaneously called backup.（T23 at 2.02–2.44 s）
+| Start–end (s) | Technique | Tier | Pitch | LBR (dB) |
+| --- | --- | --- | --- | ---: |
+| 1.90–4.15 | 持续气声 | L2 | — | +4.65 |
+| 7.15–9.20 | 唇颤音 | L1 | — | +3.75 |
+| 9.20–10.50 | 音高震音 | L1 | F#3 | +1.37 |
+| 14.60–16.75 | 气泡音 | L1 | — | +3.43 |
+| 16.75–19.20 | 二音颤音 | L2 | — | +6.01 |
+| 22.30–24.50 | 音高震音 | L1 | B3 | +1.15 |
+| 24.50–26.85 | 唇颤音 | L1 | — | +5.15 |
+| 26.85–29.05 | 持续气声 | L2 | — | +4.83 |
+| 32.30–34.45 | 音高震音 | L1 | F4 | +1.13 |
+| 34.45–36.50 | 气泡音 | L1 | — | +4.88 |
+| 36.50–38.85 | 二音颤音 | L2 | — | +5.42 |
 
-## J6428
+## Window centers
 
-- P · Dispatch T23.
-- N · Either accepted ornament alternates between two pitch centers.（T09 or T22 at 0.67–1.57 s）
-- C · This ornament has recurrent level dips near a single pitch center.（T20 at 1.05–1.98 s）
-- X · Contrast the movement between notes with recurring level dips near one note.（T09 or T22 at 0.67–1.57 s; T20 at 1.05–1.98 s）
-- H · The outside master frees the main turn, whose return is closer to the backup target.（T05 at 2.32–2.73 s）
+| Window | Attribution | Encoded RMS (dBFS) | Mastered stem LBR (dB) | Overlay / bed |
+| --- | --- | ---: | ---: | ---: |
+| tw_01 | 伴奏气泡_主唱平稳 | -17.999794 | +2.500000 | 1.150000 |
+| tw_02 | 主唱唇颤_伴奏平稳 | -17.999794 | +2.500000 | 1.150000 |
+| tw_03 | 伴奏唇颤_主唱平稳 | -17.999794 | +2.500000 | 1.150000 |
+| tw_04 | 主唱气泡_伴奏平稳 | -17.999794 | +2.500000 | 1.150000 |
 
-## J9269
-
-- P · Dispatch pickup.
-- N · The author's reference is high /i/. The fixed meter reads EH in this window.（T04 at 0.35–0.95 s）
-- C · The author's reference is high /e/. The same EH reading agrees in this window.（T13 at 0.35–0.95 s）
-- X · Relate the shared EH label for /i/ and /e/ to wider spacing of sampled harmonics at high F0.（T04 at 0.35–0.95 s; T13 at 0.35–0.95 s）
-- H · The low /u/ agrees with OO. Keep the locked high /i/ and record only the missing low /i/.（T15 at 0.35–0.95 s）
-
-## 定量结果
-
-```json
-{
-  "J9269": {
-    "dispatch": [
-      "pickup"
-    ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T04",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "ee vowel. meter differs. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T13",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "eh vowel. meter agrees. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T04",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "ee vowel. widely spaced harmonics. "
-        },
-        {
-          "track": "T13",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "eh vowel. widely spaced harmonics. "
-        }
-      ],
-      "reason": "same meter label covers two vowels"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T15",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "oo vowel. meter agrees. "
-        }
-      ],
-      "reason": "retain the high layer and order low ee only"
-    }
-  },
-  "J6428": {
-    "dispatch": [
-      "T23"
-    ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T09",
-          "span": [
-            1.0,
-            1.24
-          ],
-          "text": "alternates between pitch centers. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T20",
-          "span": [
-            1.395,
-            1.635
-          ],
-          "text": "repeated level dips. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T09",
-          "span": [
-            1.0,
-            1.24
-          ],
-          "text": "alternates between pitch centers. "
-        },
-        {
-          "track": "T20",
-          "span": [
-            1.395,
-            1.635
-          ],
-          "text": "repeated level dips. "
-        }
-      ],
-      "reason": "pitch motion versus amplitude pulses"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T05",
-          "span": [
-            2.405,
-            2.645
-          ],
-          "text": "returns to the lower note. "
-        }
-      ],
-      "reason": "outside master frees the first turn"
-    }
-  },
-  "J6240": {
-    "dispatch": [
-      "T05"
-    ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T05",
-          "span": [
-            2.405,
-            2.645
-          ],
-          "text": "returns to the lower note. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T23",
-          "span": [
-            2.11,
-            2.35
-          ],
-          "text": "returns to the lower note. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T05",
-          "span": [
-            1.11,
-            1.35
-          ],
-          "text": "crest on ah. "
-        },
-        {
-          "track": "T23",
-          "span": [
-            1.32,
-            1.56
-          ],
-          "text": "crest on ah. "
-        }
-      ],
-      "reason": "shorter crest despite its later arrival"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T23",
-          "span": [
-            2.11,
-            2.35
-          ],
-          "text": "returns to the lower note. "
-        }
-      ],
-      "reason": "reserve the other turn for the backup"
-    }
-  },
-  "J7924": {
-    "dispatch": [
-      "T14"
-    ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T14",
-          "span": [
-            2.01,
-            2.25
-          ],
-          "text": "stream. nearly level. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T21",
-          "span": [
-            2.01,
-            2.25
-          ],
-          "text": "stream. repeated pitch swings. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T14",
-          "span": [
-            1.36,
-            1.6
-          ],
-          "text": "stream. hiss before the vowel. "
-        },
-        {
-          "track": "T21",
-          "span": [
-            1.3,
-            1.54
-          ],
-          "text": "stream. hiss before the vowel. "
-        }
-      ],
-      "reason": "align on the consonant"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T21",
-          "span": [
-            2.01,
-            2.25
-          ],
-          "text": "stream. repeated pitch swings. "
-        }
-      ],
-      "reason": "uncovered line takes the moving ending"
-    }
-  },
-  "J7945": {
-    "dispatch": [
-      "T02"
-    ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T02",
-          "span": [
-            1.975,
-            2.215
-          ],
-          "text": "ben. repeated pitch swings. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T11",
-          "span": [
-            1.975,
-            2.215
-          ],
-          "text": "ben. nearly level. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T02",
-          "span": [
-            1.15,
-            1.39
-          ],
-          "text": "ben. falls onto the held note. "
-        },
-        {
-          "track": "T11",
-          "span": [
-            1.19,
-            1.43
-          ],
-          "text": "ben. falls onto the held note. "
-        }
-      ],
-      "reason": "written descent in both"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T11",
-          "span": [
-            1.975,
-            2.215
-          ],
-          "text": "ben. nearly level. "
-        }
-      ],
-      "reason": "guide gets the steadier reading"
-    }
-  }
-}
-```
+[Source intervals and mastering diagnostics](source_manifest.json) · [Decoy intervals](decoys.csv) · [Rubric](rubric.json)

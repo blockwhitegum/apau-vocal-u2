@@ -1,6 +1,7 @@
-# Preserve the frozen design, analyzer and Stage 0 asset bytes across checkouts.
-DESIGN_U2_v2.md text eol=lf
+# Preserve the design, analyzer and task asset bytes across checkouts.
+DESIGN_U2.md text eol=lf
 apau_vocal/chimera_dsp.py text eol=lf
 u2_vocal_qc/**/*.json text eol=lf
 u2_vocal_qc/**/*.md text eol=lf
+u2_vocal_qc/**/*.csv text eol=lf
 u2_vocal_qc/input/*.wav binary

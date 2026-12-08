@@ -1,0 +1,1248 @@
+{
+  "task_type": "U2_VOCAL",
+  "benchmark_version": "3.0",
+  "license": "CC BY 4.0",
+  "files": [
+    {
+      "path": "female1/arpeggios/breathy/f1_arpeggios_breathy_a.wav",
+      "sha256": "18306bdc3d68f0fbd55828ed6d0ec225b9df84fbbacd6d15a4d551e27f4ef7f7",
+      "sample_rate": 44100,
+      "source_frames": 328182
+    },
+    {
+      "path": "female1/scales/straight/f1_scales_straight_a.wav",
+      "sha256": "427ba76d22784db3ed1e7ef8c52977f8ad069be5b9639beccf02020876fa8e8e",
+      "sample_rate": 44100,
+      "source_frames": 504168
+    },
+    {
+      "path": "female1/scales/straight/f1_scales_straight_i.wav",
+      "sha256": "6eb584ac30ab698387d69b910e5840e71979dff5c64b469b5d768c481ade0f6c",
+      "sample_rate": 44100,
+      "source_frames": 514054
+    },
+    {
+      "path": "female1/scales/straight/f1_scales_straight_u.wav",
+      "sha256": "0042e729c75d6a08efb7572b1bf62c6a2f223d2d220d40d3655ddc4f1ed60b8a",
+      "sample_rate": 44100,
+      "source_frames": 518996
+    },
+    {
+      "path": "female1/scales/vibrato/f1_scales_vibrato_a.wav",
+      "sha256": "afee183c6cfa8d0d0b81bf66745219798cac20ba6bff311d47896b612c87a83e",
+      "sample_rate": 44100,
+      "source_frames": 532449
+    },
+    {
+      "path": "female1/scales/vocal_fry/f1_scales_vocal_fry_a.wav",
+      "sha256": "ade61e3fd832e05f7e54c393416183686c17e50e5459342b93027932427748da",
+      "sample_rate": 44100,
+      "source_frames": 489317
+    },
+    {
+      "path": "male1/arpeggios/breathy/m1_arpeggios_breathy_a.wav",
+      "sha256": "82c972972ac9f97ed18de6d7570bcccc9af4cd414282203fb90acbb2f3c2983b",
+      "sample_rate": 44100,
+      "source_frames": 483105
+    },
+    {
+      "path": "male1/arpeggios/lip_trill/m1_arpeggios_lip_trill_a.wav",
+      "sha256": "954fef5ee9f7c61a7a9c8743385dd20d938a84ede4b6028d25858e57aa09317e",
+      "sample_rate": 44100,
+      "source_frames": 446665
+    },
+    {
+      "path": "male1/arpeggios/slow_forte/m1_arpeggios_c_slow_forte_a.wav",
+      "sha256": "944babf26b8311f74894d26a97a85d0e53efe19c526dc131d6267842174d434e",
+      "sample_rate": 44100,
+      "source_frames": 428670
+    },
+    {
+      "path": "male1/arpeggios/straight/m1_arpeggios_straight_a.wav",
+      "sha256": "aedf367158f280674ad388e01eb14d352c3836c8efa035a8499c0503d8b2f1bb",
+      "sample_rate": 44100,
+      "source_frames": 510966
+    },
+    {
+      "path": "male1/arpeggios/vibrato/m1_arpeggios_vibrato_a.wav",
+      "sha256": "756c9f58ea9d28f61d1e51628884387af581c85e4889b059fd86aeff39f932f3",
+      "sample_rate": 44100,
+      "source_frames": 496709
+    },
+    {
+      "path": "male1/arpeggios/vocal_fry/m1_arpeggios_vocal_fry_a.wav",
+      "sha256": "3db8fd90d3d37d4a2c2c66fd22195fe73240bf1578dfd591c272796dab99d3c9",
+      "sample_rate": 44100,
+      "source_frames": 535985
+    },
+    {
+      "path": "male1/long_tones/forte/m1_long_forte_a.wav",
+      "sha256": "96a9677735eae408b03ca0be6d5938f7aefed31a1faa556a52aa617fcc486bb7",
+      "sample_rate": 44100,
+      "source_frames": 478981
+    },
+    {
+      "path": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "sha256": "27abc074bca36086b1abc0093e920bc750e30ac37a52bd22ae9de1e89620dd72",
+      "sample_rate": 44100,
+      "source_frames": 448812
+    },
+    {
+      "path": "male1/long_tones/trill/m1_long_trill_a.wav",
+      "sha256": "8cf86223a5ff5bdd4764f160a211b9d970af6dbc5d40ecb1f17cb58163c49f22",
+      "sample_rate": 44100,
+      "source_frames": 591577
+    },
+    {
+      "path": "male1/scales/breathy/m1_scales_breathy_a.wav",
+      "sha256": "e7747e3e5225e763f2232d261f9da2050941ca7492df42153d671f1df1122998",
+      "sample_rate": 44100,
+      "source_frames": 490884
+    },
+    {
+      "path": "male1/scales/lip_trill/m1_scales_lip_trill_a.wav",
+      "sha256": "8057edddced4063c1757a087dc005d4e182558ff88177d36f3b975ee6b72979b",
+      "sample_rate": 44100,
+      "source_frames": 376384
+    },
+    {
+      "path": "male1/scales/straight/m1_scales_straight_a.wav",
+      "sha256": "38d4e0b1027c0e971a7a7783ef86c063be3c9d28cf189b0384439d8fbc949063",
+      "sample_rate": 44100,
+      "source_frames": 739414
+    },
+    {
+      "path": "male1/scales/vibrato/m1_scales_vibrato_a.wav",
+      "sha256": "0584a52f4efc35d7acbc9f53befdacf813c8a327957650d4fd1d171b07ee3983",
+      "sample_rate": 44100,
+      "source_frames": 717587
+    },
+    {
+      "path": "male1/scales/vocal_fry/m1_scales_vocal_fry_e.wav",
+      "sha256": "0349df67bddb53630663733c0bb76351cb9871e8694930d5b6be27c30a2c56dc",
+      "sample_rate": 44100,
+      "source_frames": 474509
+    },
+    {
+      "path": "male1/scales/vocal_fry/m1_scales_vocal_fry_o.wav",
+      "sha256": "8e23e51374b099a7df1aec323094c684c74035e4e5beadcc98cc7b6d34aa0496",
+      "sample_rate": 44100,
+      "source_frames": 611012
+    },
+    {
+      "path": "male3/arpeggios/lip_trill/m3_arpeggios_lip_trill_a.wav",
+      "sha256": "5a3b0ae8be8f776cf8c7462d20e2204f01785a861d6afe499917aab94035f8a1",
+      "sample_rate": 44100,
+      "source_frames": 416466
+    },
+    {
+      "path": "male3/arpeggios/slow_forte/m3_arpeggios_f_slow_forte_a.wav",
+      "sha256": "e0f39f61bd78866bf7045c63d5f8678756f32d37c2d8e2532b6404a327b65d8a",
+      "sample_rate": 44100,
+      "source_frames": 392427
+    },
+    {
+      "path": "male3/arpeggios/slow_piano/m3_arpeggios_f_slow_piano_a.wav",
+      "sha256": "1a2d85d9bc6b7f46f699cb001259eb56c59a700ab304751b2df3a1c986e6b104",
+      "sample_rate": 44100,
+      "source_frames": 440423
+    },
+    {
+      "path": "male3/arpeggios/straight/m3_arpeggios_straight_a.wav",
+      "sha256": "03b983d87b9b1da0bd86ffc9d9b3d5cf6012dba29d0f9ddef241362ac8542d74",
+      "sample_rate": 44100,
+      "source_frames": 376299
+    },
+    {
+      "path": "male3/arpeggios/vocal_fry/m3_arpeggios_vocal_fry_a.wav",
+      "sha256": "9e313e63a89cf67afef71ebbe21638da91216d7e0a3d1e1dc94c12ea3c5cf526",
+      "sample_rate": 44100,
+      "source_frames": 480790
+    },
+    {
+      "path": "male3/long_tones/straight/m3_long_straight_a.wav",
+      "sha256": "0220658c4ac8b96392c2bbcc3348fa757ed6264185610d31daef87ec0399cf4f",
+      "sample_rate": 44100,
+      "source_frames": 518742
+    },
+    {
+      "path": "male3/scales/straight/m3_scales_straight_a.wav",
+      "sha256": "f26165afe9d1589a3b08c20e615929d6ecee249850769a5b366ec9936bb9c2c3",
+      "sample_rate": 44100,
+      "source_frames": 805679
+    },
+    {
+      "path": "male3/scales/vibrato/m3_scales_vibrato_a.wav",
+      "sha256": "a9d0ca8c202b48aa9396eccff49797eed87ddfd134ff5629d42d06ec252b85ba",
+      "sample_rate": 44100,
+      "source_frames": 900673
+    },
+    {
+      "path": "male3/scales/vocal_fry/m3_scales_vocal_fry_a.wav",
+      "sha256": "6c98c396bc570072d8d3792ea445b17d717785f865f9a15722c017bf115d0bf3",
+      "sample_rate": 44100,
+      "source_frames": 715295
+    },
+    {
+      "path": "male6/arpeggios/lip_trill/m6_arpeggios_lip_trill_a.wav",
+      "sha256": "f70cf4107b2620640c5989fbc54e49f3ca5f6a9d320372aaa925e0aeea4d6142",
+      "sample_rate": 44100,
+      "source_frames": 278453
+    },
+    {
+      "path": "male6/arpeggios/slow_forte/m6_arpeggios_c_slow_forte_a.wav",
+      "sha256": "65ed3079e5df5385be31541c6f2f1536a5a0927d441a10b071460cdb3fb03fed",
+      "sample_rate": 44100,
+      "source_frames": 207145
+    },
+    {
+      "path": "male6/arpeggios/vibrato/m6_arpeggios_vibrato_a.wav",
+      "sha256": "557091f2470212eb8b88b7dcc3103d485013d2e3ad382f4e212cfbd12eb3ab78",
+      "sample_rate": 44100,
+      "source_frames": 434503
+    },
+    {
+      "path": "male6/long_tones/forte/m6_long_forte_a.wav",
+      "sha256": "678625a70da412677fa6a9c1657fb207e91a94d4d9ea825872d8374af7087c23",
+      "sample_rate": 44100,
+      "source_frames": 497978
+    },
+    {
+      "path": "male6/long_tones/pp/m6_long_pp_a.wav",
+      "sha256": "f6c1900451bff5c714c5c63927a1bce2fa9f38e990fbc9ff1ab6222a429bce34",
+      "sample_rate": 44100,
+      "source_frames": 591206
+    },
+    {
+      "path": "male6/long_tones/trill/m6_long_trill_a.wav",
+      "sha256": "eeaafb1acab043659f2d4873e7495173d97a845f3bfe92912be2fbe2d059fe8e",
+      "sample_rate": 44100,
+      "source_frames": 691615
+    },
+    {
+      "path": "male6/scales/breathy/m6_scales_breathy_a.wav",
+      "sha256": "39bf7d048997ae7996c4f7fda4352bd25fcff617bba32cdb4c3ed47e0460a23a",
+      "sample_rate": 44100,
+      "source_frames": 530639
+    },
+    {
+      "path": "male6/scales/lip_trill/m6_scales_lip_trill_a.wav",
+      "sha256": "657fc4dbd14938173530f84a066badc0ccbae1f1977c395f0f994dfc6ce534be",
+      "sample_rate": 44100,
+      "source_frames": 388861
+    },
+    {
+      "path": "male6/scales/slow_forte/m6_scales_c_slow_forte_a.wav",
+      "sha256": "f469291f9adb85a3462f28631e1a635006dd6b11ac1b7cd98f5885376d3c49e7",
+      "sample_rate": 44100,
+      "source_frames": 845334
+    },
+    {
+      "path": "male6/scales/slow_forte/m6_scales_f_slow_forte_a.wav",
+      "sha256": "a7bb0ca6379c5645b3307510f72c651a68f4b9a79b705ce26a6b405614e02a85",
+      "sample_rate": 44100,
+      "source_frames": 759368
+    },
+    {
+      "path": "male6/scales/slow_piano/m6_scales_c_slow_piano_a.wav",
+      "sha256": "a3550582ebdfd7e1af0848be3fbdb7383610f771af4eb3f7477a5011426f73e8",
+      "sample_rate": 44100,
+      "source_frames": 731460
+    },
+    {
+      "path": "male6/scales/slow_piano/m6_scales_f_slow_piano_a.wav",
+      "sha256": "b70cb88867e935116213ab666946a842c7d5492eafcb7da109fb847d5e307ee1",
+      "sample_rate": 44100,
+      "source_frames": 759866
+    },
+    {
+      "path": "male6/scales/vibrato/m6_scales_vibrato_a.wav",
+      "sha256": "dcc38a776763ed1480beeaccfbb19098388d6df72e041ccd7f6925e23b572d3e",
+      "sample_rate": 44100,
+      "source_frames": 658785
+    },
+    {
+      "path": "male6/scales/vocal_fry/m6_scales_vocal_fry_a.wav",
+      "sha256": "5db8004a72084e9a58157d454c003c0ec01bc2a2b0875b73aa03f0a77e3f5df3",
+      "sample_rate": 44100,
+      "source_frames": 605658
+    }
+  ],
+  "intervals": [
+    {
+      "track_id": "mix_01",
+      "role": "lead",
+      "rel": "male6/arpeggios/vibrato/m6_arpeggios_vibrato_a.wav",
+      "start_frame": 30870,
+      "end_frame": 200655,
+      "start_sec": 0.7,
+      "end_sec": 4.55
+    },
+    {
+      "track_id": "mix_01",
+      "role": "backing_1",
+      "rel": "male3/scales/straight/m3_scales_straight_a.wav",
+      "start_frame": 582120,
+      "end_frame": 751905,
+      "start_sec": 13.2,
+      "end_sec": 17.05
+    },
+    {
+      "track_id": "mix_01",
+      "role": "backing_2",
+      "rel": "male6/scales/slow_piano/m6_scales_c_slow_piano_a.wav",
+      "start_frame": 17640,
+      "end_frame": 187425,
+      "start_sec": 0.4,
+      "end_sec": 4.25
+    },
+    {
+      "track_id": "mix_01",
+      "role": "backing_3",
+      "rel": "female1/scales/straight/f1_scales_straight_u.wav",
+      "start_frame": 17640,
+      "end_frame": 187425,
+      "start_sec": 0.4,
+      "end_sec": 4.25
+    },
+    {
+      "track_id": "mix_02",
+      "role": "lead",
+      "rel": "male1/scales/lip_trill/m1_scales_lip_trill_a.wav",
+      "start_frame": 24255,
+      "end_frame": 194040,
+      "start_sec": 0.55,
+      "end_sec": 4.4
+    },
+    {
+      "track_id": "mix_02",
+      "role": "backing_1",
+      "rel": "female1/scales/straight/f1_scales_straight_i.wav",
+      "start_frame": 308700,
+      "end_frame": 478485,
+      "start_sec": 7.0,
+      "end_sec": 10.85
+    },
+    {
+      "track_id": "mix_02",
+      "role": "backing_2",
+      "rel": "female1/scales/straight/f1_scales_straight_i.wav",
+      "start_frame": 17640,
+      "end_frame": 187425,
+      "start_sec": 0.4,
+      "end_sec": 4.25
+    },
+    {
+      "track_id": "mix_03",
+      "role": "lead",
+      "rel": "male3/scales/vibrato/m3_scales_vibrato_a.wav",
+      "start_frame": 229320,
+      "end_frame": 399105,
+      "start_sec": 5.2,
+      "end_sec": 9.05
+    },
+    {
+      "track_id": "mix_03",
+      "role": "backing_1",
+      "rel": "male6/scales/lip_trill/m6_scales_lip_trill_a.wav",
+      "start_frame": 17640,
+      "end_frame": 187425,
+      "start_sec": 0.4,
+      "end_sec": 4.25
+    },
+    {
+      "track_id": "mix_03",
+      "role": "backing_2",
+      "rel": "female1/scales/straight/f1_scales_straight_a.wav",
+      "start_frame": 229320,
+      "end_frame": 399105,
+      "start_sec": 5.2,
+      "end_sec": 9.05
+    },
+    {
+      "track_id": "mix_04",
+      "role": "lead",
+      "rel": "male1/scales/straight/m1_scales_straight_a.wav",
+      "start_frame": 52920,
+      "end_frame": 222705,
+      "start_sec": 1.2,
+      "end_sec": 5.05
+    },
+    {
+      "track_id": "mix_04",
+      "role": "backing_1",
+      "rel": "male6/scales/slow_piano/m6_scales_c_slow_piano_a.wav",
+      "start_frame": 211680,
+      "end_frame": 381465,
+      "start_sec": 4.8,
+      "end_sec": 8.65
+    },
+    {
+      "track_id": "mix_04",
+      "role": "backing_2",
+      "rel": "male3/scales/vocal_fry/m3_scales_vocal_fry_a.wav",
+      "start_frame": 502740,
+      "end_frame": 672525,
+      "start_sec": 11.4,
+      "end_sec": 15.25
+    },
+    {
+      "track_id": "mix_05",
+      "role": "lead",
+      "rel": "male1/scales/vocal_fry/m1_scales_vocal_fry_o.wav",
+      "start_frame": 154350,
+      "end_frame": 324135,
+      "start_sec": 3.5,
+      "end_sec": 7.35
+    },
+    {
+      "track_id": "mix_05",
+      "role": "backing_1",
+      "rel": "male6/arpeggios/slow_forte/m6_arpeggios_c_slow_forte_a.wav",
+      "start_frame": 17640,
+      "end_frame": 187425,
+      "start_sec": 0.4,
+      "end_sec": 4.25
+    },
+    {
+      "track_id": "mix_05",
+      "role": "backing_2",
+      "rel": "male6/arpeggios/vibrato/m6_arpeggios_vibrato_a.wav",
+      "start_frame": 211680,
+      "end_frame": 381465,
+      "start_sec": 4.8,
+      "end_sec": 8.65
+    },
+    {
+      "track_id": "mix_06",
+      "role": "lead",
+      "rel": "male1/arpeggios/vibrato/m1_arpeggios_vibrato_a.wav",
+      "start_frame": 39690,
+      "end_frame": 209475,
+      "start_sec": 0.9,
+      "end_sec": 4.75
+    },
+    {
+      "track_id": "mix_06",
+      "role": "backing_1",
+      "rel": "male3/arpeggios/vocal_fry/m3_arpeggios_vocal_fry_a.wav",
+      "start_frame": 114660,
+      "end_frame": 284445,
+      "start_sec": 2.6,
+      "end_sec": 6.45
+    },
+    {
+      "track_id": "mix_06",
+      "role": "backing_2",
+      "rel": "male3/arpeggios/lip_trill/m3_arpeggios_lip_trill_a.wav",
+      "start_frame": 158760,
+      "end_frame": 328545,
+      "start_sec": 3.6,
+      "end_sec": 7.45
+    },
+    {
+      "track_id": "mix_06",
+      "role": "backing_3",
+      "rel": "female1/scales/vocal_fry/f1_scales_vocal_fry_a.wav",
+      "start_frame": 44100,
+      "end_frame": 213885,
+      "start_sec": 1.0,
+      "end_sec": 4.85
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_00_st",
+      "rel": "male1/scales/straight/m1_scales_straight_a.wav",
+      "start_frame": 242550,
+      "end_frame": 290619,
+      "start_sec": 5.5,
+      "end_sec": 6.59
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_01_st",
+      "rel": "male1/arpeggios/straight/m1_arpeggios_straight_a.wav",
+      "start_frame": 26460,
+      "end_frame": 74529,
+      "start_sec": 0.6,
+      "end_sec": 1.69
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_02_e01",
+      "rel": "male1/scales/breathy/m1_scales_breathy_a.wav",
+      "start_frame": 26460,
+      "end_frame": 131859,
+      "start_sec": 0.6,
+      "end_sec": 2.99
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_03_st",
+      "rel": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "start_frame": 22050,
+      "end_frame": 43659,
+      "start_sec": 0.5,
+      "end_sec": 0.99
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_04_st",
+      "rel": "male1/scales/straight/m1_scales_straight_a.wav",
+      "start_frame": 308700,
+      "end_frame": 367794,
+      "start_sec": 7.0,
+      "end_sec": 8.34
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_05_st",
+      "rel": "male1/arpeggios/straight/m1_arpeggios_straight_a.wav",
+      "start_frame": 81585,
+      "end_frame": 138474,
+      "start_sec": 1.85,
+      "end_sec": 3.14
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_06_st",
+      "rel": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "start_frame": 48510,
+      "end_frame": 67914,
+      "start_sec": 1.1,
+      "end_sec": 1.54
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_07_e02",
+      "rel": "male1/scales/lip_trill/m1_scales_lip_trill_a.wav",
+      "start_frame": 205065,
+      "end_frame": 301644,
+      "start_sec": 4.65,
+      "end_sec": 6.84
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_08_e03",
+      "rel": "male1/arpeggios/slow_forte/m1_arpeggios_c_slow_forte_a.wav",
+      "start_frame": 229320,
+      "end_frame": 292824,
+      "start_sec": 5.2,
+      "end_sec": 6.64
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_09_st",
+      "rel": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "start_frame": 72765,
+      "end_frame": 134064,
+      "start_sec": 1.65,
+      "end_sec": 3.04
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_10_st",
+      "rel": "male1/scales/straight/m1_scales_straight_a.wav",
+      "start_frame": 379260,
+      "end_frame": 440559,
+      "start_sec": 8.6,
+      "end_sec": 9.99
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_11_st",
+      "rel": "male1/arpeggios/straight/m1_arpeggios_straight_a.wav",
+      "start_frame": 145530,
+      "end_frame": 206829,
+      "start_sec": 3.3,
+      "end_sec": 4.69
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_12_st",
+      "rel": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "start_frame": 266805,
+      "end_frame": 288414,
+      "start_sec": 6.05,
+      "end_sec": 6.54
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_13_e04",
+      "rel": "male1/scales/vocal_fry/m1_scales_vocal_fry_e.wav",
+      "start_frame": 35280,
+      "end_frame": 89964,
+      "start_sec": 0.8,
+      "end_sec": 2.04
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_14_e04",
+      "rel": "male1/scales/vocal_fry/m1_scales_vocal_fry_e.wav",
+      "start_frame": 97020,
+      "end_frame": 149499,
+      "start_sec": 2.2,
+      "end_sec": 3.39
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_15_e05",
+      "rel": "male1/long_tones/trill/m1_long_trill_a.wav",
+      "start_frame": 216090,
+      "end_frame": 330309,
+      "start_sec": 4.9,
+      "end_sec": 7.49
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_16_st",
+      "rel": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "start_frame": 163170,
+      "end_frame": 184779,
+      "start_sec": 3.7,
+      "end_sec": 4.19
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_17_st",
+      "rel": "male1/scales/straight/m1_scales_straight_a.wav",
+      "start_frame": 449820,
+      "end_frame": 508914,
+      "start_sec": 10.2,
+      "end_sec": 11.54
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_18_st",
+      "rel": "male1/arpeggios/straight/m1_arpeggios_straight_a.wav",
+      "start_frame": 216090,
+      "end_frame": 275184,
+      "start_sec": 4.9,
+      "end_sec": 6.24
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_19_st",
+      "rel": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "start_frame": 189630,
+      "end_frame": 211239,
+      "start_sec": 4.3,
+      "end_sec": 4.79
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_20_e06",
+      "rel": "male1/long_tones/forte/m1_long_forte_a.wav",
+      "start_frame": 174195,
+      "end_frame": 277389,
+      "start_sec": 3.95,
+      "end_sec": 6.29
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_21_e07",
+      "rel": "male1/arpeggios/lip_trill/m1_arpeggios_lip_trill_a.wav",
+      "start_frame": 30870,
+      "end_frame": 140679,
+      "start_sec": 0.7,
+      "end_sec": 3.19
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_22_e08",
+      "rel": "male1/arpeggios/breathy/m1_arpeggios_breathy_a.wav",
+      "start_frame": 238140,
+      "end_frame": 292824,
+      "start_sec": 5.4,
+      "end_sec": 6.64
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_23_e08",
+      "rel": "male1/arpeggios/breathy/m1_arpeggios_breathy_a.wav",
+      "start_frame": 299880,
+      "end_frame": 354564,
+      "start_sec": 6.8,
+      "end_sec": 8.04
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_24_st",
+      "rel": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "start_frame": 216090,
+      "end_frame": 237699,
+      "start_sec": 4.9,
+      "end_sec": 5.39
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_25_st",
+      "rel": "male1/scales/straight/m1_scales_straight_a.wav",
+      "start_frame": 520380,
+      "end_frame": 583884,
+      "start_sec": 11.8,
+      "end_sec": 13.24
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_26_st",
+      "rel": "male1/arpeggios/straight/m1_arpeggios_straight_a.wav",
+      "start_frame": 286650,
+      "end_frame": 347949,
+      "start_sec": 6.5,
+      "end_sec": 7.89
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_27_st",
+      "rel": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "start_frame": 242550,
+      "end_frame": 264159,
+      "start_sec": 5.5,
+      "end_sec": 5.99
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_28_e09",
+      "rel": "male1/long_tones/forte/m1_long_forte_a.wav",
+      "start_frame": 310905,
+      "end_frame": 411894,
+      "start_sec": 7.05,
+      "end_sec": 9.34
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_29_e10",
+      "rel": "male1/arpeggios/vocal_fry/m1_arpeggios_vocal_fry_a.wav",
+      "start_frame": 35280,
+      "end_frame": 131859,
+      "start_sec": 0.8,
+      "end_sec": 2.99
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_30_e11",
+      "rel": "male1/long_tones/trill/m1_long_trill_a.wav",
+      "start_frame": 401310,
+      "end_frame": 511119,
+      "start_sec": 9.1,
+      "end_sec": 11.59
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_31_st",
+      "rel": "male1/long_tones/straight/m1_long_straight_a.wav",
+      "start_frame": 313110,
+      "end_frame": 343539,
+      "start_sec": 7.1,
+      "end_sec": 7.79
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead_32_st",
+      "rel": "male1/scales/straight/m1_scales_straight_a.wav",
+      "start_frame": 595350,
+      "end_frame": 621810,
+      "start_sec": 13.5,
+      "end_sec": 14.1
+    },
+    {
+      "track_id": "scene_01",
+      "role": "bed_1",
+      "rel": "male6/scales/slow_forte/m6_scales_f_slow_forte_a.wav",
+      "start_frame": 52920,
+      "end_frame": 696780,
+      "start_sec": 1.2,
+      "end_sec": 15.8
+    },
+    {
+      "track_id": "scene_01",
+      "role": "bed_2",
+      "rel": "male6/scales/slow_piano/m6_scales_f_slow_piano_a.wav",
+      "start_frame": 423360,
+      "end_frame": 696780,
+      "start_sec": 9.6,
+      "end_sec": 15.8
+    },
+    {
+      "track_id": "scene_01",
+      "role": "bed_3",
+      "rel": "male3/arpeggios/slow_forte/m3_arpeggios_f_slow_forte_a.wav",
+      "start_frame": 30870,
+      "end_frame": 269010,
+      "start_sec": 0.7,
+      "end_sec": 6.1
+    },
+    {
+      "track_id": "scene_01",
+      "role": "bed_4",
+      "rel": "male3/scales/vibrato/m3_scales_vibrato_a.wav",
+      "start_frame": 44100,
+      "end_frame": 216090,
+      "start_sec": 1.0,
+      "end_sec": 4.9
+    },
+    {
+      "track_id": "scene_01",
+      "role": "bed_5",
+      "rel": "male3/scales/straight/m3_scales_straight_a.wav",
+      "start_frame": 44100,
+      "end_frame": 379260,
+      "start_sec": 1.0,
+      "end_sec": 8.6
+    },
+    {
+      "track_id": "scene_01",
+      "role": "bed_6",
+      "rel": "male6/scales/vibrato/m6_scales_vibrato_a.wav",
+      "start_frame": 229320,
+      "end_frame": 493920,
+      "start_sec": 5.2,
+      "end_sec": 11.2
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_01_1",
+      "rel": "male3/arpeggios/lip_trill/m3_arpeggios_lip_trill_a.wav",
+      "start_frame": 35280,
+      "end_frame": 145530,
+      "start_sec": 0.8,
+      "end_sec": 3.3
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_02_1",
+      "rel": "male6/scales/vocal_fry/m6_scales_vocal_fry_a.wav",
+      "start_frame": 22050,
+      "end_frame": 138915,
+      "start_sec": 0.5,
+      "end_sec": 3.15
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_03_1",
+      "rel": "male6/scales/breathy/m6_scales_breathy_a.wav",
+      "start_frame": 26460,
+      "end_frame": 138915,
+      "start_sec": 0.6,
+      "end_sec": 3.15
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_03_2",
+      "rel": "female1/arpeggios/breathy/f1_arpeggios_breathy_a.wav",
+      "start_frame": 26460,
+      "end_frame": 138915,
+      "start_sec": 0.6,
+      "end_sec": 3.15
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_04_1",
+      "rel": "male6/long_tones/trill/m6_long_trill_a.wav",
+      "start_frame": 52920,
+      "end_frame": 171990,
+      "start_sec": 1.2,
+      "end_sec": 3.9
+    },
+    {
+      "track_id": "scene_01",
+      "role": "anchor_01",
+      "rel": "male6/long_tones/pp/m6_long_pp_a.wav",
+      "start_frame": 30870,
+      "end_frame": 90405,
+      "start_sec": 0.7,
+      "end_sec": 2.05
+    },
+    {
+      "track_id": "scene_01",
+      "role": "anchor_02",
+      "rel": "male6/long_tones/pp/m6_long_pp_a.wav",
+      "start_frame": 405720,
+      "end_frame": 504945,
+      "start_sec": 9.2,
+      "end_sec": 11.45
+    },
+    {
+      "track_id": "scene_01",
+      "role": "anchor_03",
+      "rel": "male3/long_tones/straight/m3_long_straight_a.wav",
+      "start_frame": 207270,
+      "end_frame": 304290,
+      "start_sec": 4.7,
+      "end_sec": 6.9
+    },
+    {
+      "track_id": "scene_02",
+      "role": "bed_1",
+      "rel": "male1/scales/vibrato/m1_scales_vibrato_a.wav",
+      "start_frame": 44100,
+      "end_frame": 374850,
+      "start_sec": 1.0,
+      "end_sec": 8.5
+    },
+    {
+      "track_id": "scene_02",
+      "role": "bed_2",
+      "rel": "male3/scales/vibrato/m3_scales_vibrato_a.wav",
+      "start_frame": 476280,
+      "end_frame": 846720,
+      "start_sec": 10.8,
+      "end_sec": 19.2
+    },
+    {
+      "track_id": "scene_02",
+      "role": "bed_3",
+      "rel": "male3/arpeggios/straight/m3_arpeggios_straight_a.wav",
+      "start_frame": 22050,
+      "end_frame": 361620,
+      "start_sec": 0.5,
+      "end_sec": 8.2
+    },
+    {
+      "track_id": "scene_02",
+      "role": "bed_4",
+      "rel": "male6/long_tones/forte/m6_long_forte_a.wav",
+      "start_frame": 169785,
+      "end_frame": 291060,
+      "start_sec": 3.85,
+      "end_sec": 6.6
+    },
+    {
+      "track_id": "scene_02",
+      "role": "bed_5",
+      "rel": "male6/long_tones/forte/m6_long_forte_a.wav",
+      "start_frame": 335160,
+      "end_frame": 463050,
+      "start_sec": 7.6,
+      "end_sec": 10.5
+    },
+    {
+      "track_id": "scene_02",
+      "role": "bed_6",
+      "rel": "female1/scales/vibrato/f1_scales_vibrato_a.wav",
+      "start_frame": 220500,
+      "end_frame": 467460,
+      "start_sec": 5.0,
+      "end_sec": 10.6
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_01_lead",
+      "rel": "male6/scales/slow_forte/m6_scales_c_slow_forte_a.wav",
+      "start_frame": 35280,
+      "end_frame": 280035,
+      "start_sec": 0.8,
+      "end_sec": 6.35
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_01_over",
+      "rel": "male1/arpeggios/vocal_fry/m1_arpeggios_vocal_fry_a.wav",
+      "start_frame": 167580,
+      "end_frame": 412335,
+      "start_sec": 3.8,
+      "end_sec": 9.35
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_02_lead",
+      "rel": "male6/arpeggios/lip_trill/m6_arpeggios_lip_trill_a.wav",
+      "start_frame": 22050,
+      "end_frame": 266805,
+      "start_sec": 0.5,
+      "end_sec": 6.05
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_02_over",
+      "rel": "male1/scales/vibrato/m1_scales_vibrato_a.wav",
+      "start_frame": 396900,
+      "end_frame": 641655,
+      "start_sec": 9.0,
+      "end_sec": 14.55
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_03_lead",
+      "rel": "male6/scales/slow_forte/m6_scales_c_slow_forte_a.wav",
+      "start_frame": 299880,
+      "end_frame": 544635,
+      "start_sec": 6.8,
+      "end_sec": 12.35
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_03_over",
+      "rel": "male1/arpeggios/lip_trill/m1_arpeggios_lip_trill_a.wav",
+      "start_frame": 158760,
+      "end_frame": 403515,
+      "start_sec": 3.6,
+      "end_sec": 9.15
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_04_lead",
+      "rel": "male6/scales/vocal_fry/m6_scales_vocal_fry_a.wav",
+      "start_frame": 198450,
+      "end_frame": 443205,
+      "start_sec": 4.5,
+      "end_sec": 10.05
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_04_over",
+      "rel": "male3/arpeggios/slow_piano/m3_arpeggios_f_slow_piano_a.wav",
+      "start_frame": 26460,
+      "end_frame": 271215,
+      "start_sec": 0.6,
+      "end_sec": 6.15
+    }
+  ],
+  "source_counts": {
+    "files": 44,
+    "intervals": 81,
+    "distinct_sha256": 44
+  },
+  "build_diagnostics": {
+    "audio": {
+      "ok": true,
+      "errors": [],
+      "files": {
+        "mix_01": {
+          "path": "input/mix_01.wav",
+          "sample_rate": 48000,
+          "channels": 1,
+          "subtype": "PCM_24",
+          "frames": 182400,
+          "duration_sec": 3.8,
+          "peak_dbfs": -3.622216,
+          "rms_dbfs": -18.0,
+          "sha256": "78c030a994feeaf8adcecf90683ca3cfe45b1913c128db1ef36385cea9976bf7"
+        },
+        "mix_02": {
+          "path": "input/mix_02.wav",
+          "sample_rate": 48000,
+          "channels": 1,
+          "subtype": "PCM_24",
+          "frames": 182400,
+          "duration_sec": 3.8,
+          "peak_dbfs": -4.177702,
+          "rms_dbfs": -18.0,
+          "sha256": "90d09d3fea642bdb2ccc34c707a4fa17c80ddf34731989ac1a21cb137dd81884"
+        },
+        "mix_03": {
+          "path": "input/mix_03.wav",
+          "sample_rate": 48000,
+          "channels": 1,
+          "subtype": "PCM_24",
+          "frames": 182400,
+          "duration_sec": 3.8,
+          "peak_dbfs": -4.138082,
+          "rms_dbfs": -18.0,
+          "sha256": "a696d54e61c6eecb08d4b6f325c4e2296cad5b062659963be715f9ab8ec0eb28"
+        },
+        "mix_04": {
+          "path": "input/mix_04.wav",
+          "sample_rate": 48000,
+          "channels": 1,
+          "subtype": "PCM_24",
+          "frames": 182400,
+          "duration_sec": 3.8,
+          "peak_dbfs": -4.57099,
+          "rms_dbfs": -18.0,
+          "sha256": "c2932e643ba99794cd750c0374db46ca01d549b0b8c344c6f668af69018b6566"
+        },
+        "mix_05": {
+          "path": "input/mix_05.wav",
+          "sample_rate": 48000,
+          "channels": 1,
+          "subtype": "PCM_24",
+          "frames": 182400,
+          "duration_sec": 3.8,
+          "peak_dbfs": -4.41591,
+          "rms_dbfs": -18.0,
+          "sha256": "3881f9039f1ef6757e9587f721da1715bd4f42d0235a792b2f7d307338ba8488"
+        },
+        "mix_06": {
+          "path": "input/mix_06.wav",
+          "sample_rate": 48000,
+          "channels": 1,
+          "subtype": "PCM_24",
+          "frames": 182400,
+          "duration_sec": 3.8,
+          "peak_dbfs": -4.973127,
+          "rms_dbfs": -18.0,
+          "sha256": "990f4dd9a623a83eff0edf8d735cf4c4255ce8a8b25244497d7ce9ec760f5c82"
+        },
+        "scene_01": {
+          "path": "input/scene_01.wav",
+          "sample_rate": 48000,
+          "channels": 1,
+          "subtype": "PCM_24",
+          "frames": 1920000,
+          "duration_sec": 40.0,
+          "peak_dbfs": -1.500001,
+          "rms_dbfs": -17.562984,
+          "sha256": "db5ac8c95b4db6ae60c42857da27e82e1a5adf9bf1c1a5bf88c44ff185c01440"
+        },
+        "scene_02": {
+          "path": "input/scene_02.wav",
+          "sample_rate": 48000,
+          "channels": 1,
+          "subtype": "PCM_24",
+          "frames": 1536000,
+          "duration_sec": 32.0,
+          "peak_dbfs": -1.500001,
+          "rms_dbfs": -17.166885,
+          "sha256": "6b92799204e15d9e3660a313e2b6ca1dbdff80a0f05345e8009b7bca042a1098"
+        }
+      },
+      "total_duration_sec": 94.8,
+      "window_center_rms_dbfs": {
+        "tw_01": -17.999794,
+        "tw_02": -17.999794,
+        "tw_03": -17.999794,
+        "tw_04": -17.999794
+      },
+      "masking_aucs": {
+        "below_400_hz": 0.375,
+        "tilt_above_2500_below_1000": 0.5,
+        "spectral_flatness": 0.5,
+        "spectral_bandwidth": 0.5,
+        "crest_factor": 0.5,
+        "presence_3k_8k": 0.375
+      },
+      "band_sweep": {
+        "band_count": 846,
+        "checks_by_mode": {
+          "W1024": 1636,
+          "W2048": 1683,
+          "W4096": 1692,
+          "W8192": 1692,
+          "W16384": 1692,
+          "FFT_RECT": 846,
+          "FFT_HANN": 846
+        },
+        "perfect_by_mode": {
+          "W1024": 0,
+          "W2048": 0,
+          "W4096": 0,
+          "W8192": 0,
+          "W16384": 2,
+          "FFT_RECT": 1,
+          "FFT_HANN": 1
+        },
+        "w1024_w8192_perfect_count": 0,
+        "three_or_more_estimators": {}
+      }
+    },
+    "scene_02_windows": {
+      "tw_01": {
+        "local_lbr_db": 2.5,
+        "center_overlay_to_bed_ratio": 1.15,
+        "rms_dbfs": -18.0,
+        "am_14_38_hz": {
+          "pre": {
+            "peak_hz": 31.0,
+            "concentration": 0.2808254987279995,
+            "depth": 0.44301509314261184
+          },
+          "center": {
+            "peak_hz": 22.0,
+            "concentration": 0.1852740695003047,
+            "depth": 0.35116411972439115
+          },
+          "post": {
+            "peak_hz": 21.0,
+            "concentration": 0.3698252920348365,
+            "depth": 0.27342298496411427
+          }
+        }
+      },
+      "tw_02": {
+        "local_lbr_db": 2.5,
+        "center_overlay_to_bed_ratio": 1.15,
+        "rms_dbfs": -18.0,
+        "am_14_38_hz": {
+          "pre": {
+            "peak_hz": 31.0,
+            "concentration": 0.3168493426462065,
+            "depth": 0.25305612704181346
+          },
+          "center": {
+            "peak_hz": 31.0,
+            "concentration": 0.45571298826993445,
+            "depth": 0.285048084151541
+          },
+          "post": {
+            "peak_hz": 35.0,
+            "concentration": 0.2774656646314475,
+            "depth": 0.36427608034052794
+          }
+        }
+      },
+      "tw_03": {
+        "local_lbr_db": 2.5,
+        "center_overlay_to_bed_ratio": 1.15,
+        "rms_dbfs": -18.0,
+        "am_14_38_hz": {
+          "pre": {
+            "peak_hz": 22.0,
+            "concentration": 0.34948317308686017,
+            "depth": 0.271126255078538
+          },
+          "center": {
+            "peak_hz": 22.0,
+            "concentration": 0.5685423745973981,
+            "depth": 0.2716348230940668
+          },
+          "post": {
+            "peak_hz": 25.0,
+            "concentration": 0.29660239095267865,
+            "depth": 0.21824343742008645
+          }
+        }
+      },
+      "tw_04": {
+        "local_lbr_db": 2.5,
+        "center_overlay_to_bed_ratio": 1.15,
+        "rms_dbfs": -18.0,
+        "am_14_38_hz": {
+          "pre": {
+            "peak_hz": 33.0,
+            "concentration": 0.28287866955458973,
+            "depth": 0.31312132668046117
+          },
+          "center": {
+            "peak_hz": 14.0,
+            "concentration": 0.1245576563497851,
+            "depth": 0.30678768316056504
+          },
+          "post": {
+            "peak_hz": 17.0,
+            "concentration": 0.29063959789403293,
+            "depth": 0.3808116438965882
+          }
+        }
+      }
+    },
+    "pitch_anchors": {
+      "anchor_01": {
+        "backing_f0_delta_st": -6.11,
+        "peak_delta_median_st": -6.065,
+        "min_peak_relative_db": 0.0
+      },
+      "anchor_02": {
+        "backing_f0_delta_st": 5.686,
+        "peak_delta_median_st": 5.642,
+        "min_peak_relative_db": -9.52
+      },
+      "anchor_03": {
+        "backing_f0_delta_st": -4.929,
+        "peak_delta_median_st": -5.002,
+        "min_peak_relative_db": -8.43
+      }
+    }
+  }
+}

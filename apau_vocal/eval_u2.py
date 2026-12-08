@@ -1,434 +1,459 @@
-"""100-point U2 scoring and deferred TEXT judge checks."""
+"""Locked Rev 10 evaluator and submission loading."""
 
 from __future__ import annotations
 
+from collections import Counter, defaultdict
 import csv
 import math
-import operator
-import re
-from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
+import re
 
-from scipy.stats import kendalltau
+import numpy as np
+from scipy.optimize import linear_sum_assignment
 
-from . import v22_spec as v22
 from .schemas import (
-    CAPS,
-    CHECK_POINTS,
-    DEDUCTION_CAP,
-    DEDUCTIONS,
-    EVENT_POINT_TYPES,
-    GATE_ID,
-    Decoy,
-    Event,
-    GroundTruthEvent,
-    U2GroundTruth,
-    U2Payload,
-    load_json_or_report,
-    load_u2_ground_truth,
-    load_v22_task,
-    midi_from_note_name,
-    task_schema_version,
-    validate_u2_payload,
+    BACKING_WIN_LABELS, EVENT_TRACK, EVENT_TRACK_SECONDS, EVENT_TYPES, JUDGE_VERDICTS, MIX_IDS,
+    SOLO_WIN_LABELS, WINDOW_TRACK, read_json_object,
 )
-from .v22_eval import evaluate_v22
+from .u2_spec import PART_C_GT, VERDICT_DISPOSITION
 
-_EPSILON = 1e-9  # Roundoff at a decimal annotation boundary.
-
-
-def _overlap(a: Event, b: Event) -> tuple[float, float]:
-    intersection = max(0.0, min(a.end_sec, b.end_sec) - max(a.start_sec, b.start_sec))
-    union = max(a.end_sec, b.end_sec) - min(a.start_sec, b.start_sec)
-    return intersection, intersection / union if union else 0.0
+_EPS = 1e-9
 
 
-def _match_quality(pred: Event, gt: Event) -> float | None:
-    if pred.track_id != gt.track_id or pred.event_type != gt.event_type:
+_SOLO_FAULTS = frozenset(VERDICT_DISPOSITION) - {"合格颤音主唱混音", "伴奏掩蔽主唱"}
+
+
+_PITCH_CLASSES = dict(zip("CDEFGAB", (0, 2, 4, 5, 7, 9, 11)))
+
+
+def pitch_to_midi(note):
+    if not isinstance(note, str):
         return None
-    if gt.event_type in EVENT_POINT_TYPES:
-        distance = min(abs(pred.center - gt.center), abs(pred.start_sec - gt.start_sec))
-        if pred.duration <= 1.5 + _EPSILON and distance <= 0.25 + _EPSILON:
-            return max(0.0, 1.0 - distance / 0.25)
+    m = re.fullmatch(r"^([A-Ga-g])([#b♯♭]?)(-?[0-9]+)$", note)
+    if not m:
         return None
-    intersection, iou = _overlap(pred, gt)
-    if iou >= 0.40 - _EPSILON:
-        return iou
-    if gt.duration > 0:
-        core = intersection / gt.duration
-        if core >= 0.60 - _EPSILON and pred.duration / gt.duration <= 2.5 + _EPSILON:
-            return 0.40 + 0.30 * core
-    return None
+    l, acc, octv = m.groups()
+    digits = octv.removeprefix("-").lstrip("0") or "0"
+    if len(digits) > 2:
+        return None
+    octave = -int(digits) if octv.startswith("-") else int(digits)
+    midi = _PITCH_CLASSES[l.upper()] + (octave + 1) * 12 + {"#": 1, "♯": 1, "b": -1, "♭": -1, "": 0}[acc]
+    return midi if 0 <= midi <= 127 else None
 
 
-def _disqualified(events: list[Event]) -> set[int]:
-    hedged = {i for i, event in enumerate(events) if event.duration > 10.0 + _EPSILON}
-    ordered = sorted(enumerate(events), key=lambda pair: (pair[1].track_id, pair[1].start_sec))
-    for i, (a_index, a) in enumerate(ordered):
-        for j in range(i + 1, len(ordered)):
-            b_index, b = ordered[j]
-            if a.track_id != b.track_id or b.start_sec - a.end_sec > 0.12 + _EPSILON:
-                break
-            if a.event_type == b.event_type:
-                continue
-            short = max(a.duration, b.duration) <= 0.5 + _EPSILON
-            if _overlap(a, b)[1] >= 0.60 - _EPSILON or (short and abs(a.center - b.center) <= 0.12 + _EPSILON):
-                hedged.update((a_index, b_index))
-    return hedged
-
-
-def _match_events(events: list[Event], truth: list[GroundTruthEvent], excluded: set[int]) -> dict[int, int]:
-    candidates = []
-    for pi, pred in enumerate(events):
-        if pi in excluded:
-            continue
-        for gi, gt in enumerate(truth):
-            quality = _match_quality(pred, gt)
-            if quality is not None:
-                candidates.append((-quality, pi, gi))
-    matches: dict[int, int] = {}
-    used = set()
-    for _, pi, gi in sorted(candidates):
-        if gi not in matches and pi not in used:
-            matches[gi] = pi
-            used.add(pi)
-    return matches
-
-
-def _optional_match(pred: Event, option: Event) -> bool:
-    if not option.track_id:
-        option = replace(option, track_id=pred.track_id)
-    return _match_quality(pred, option) is not None
-
-
-def _in_decoy(pred: Event, decoy: Decoy) -> bool:
-    if pred.track_id != decoy.track_id:
-        return False
-    if pred.duration == 0:
-        return decoy.start_sec <= pred.start_sec <= decoy.end_sec
-    return min(pred.end_sec, decoy.end_sec) > max(pred.start_sec, decoy.start_sec)
-
-
-def _tau_b(expected: list[int], actual: list[int]) -> float:
-    if not actual or len(actual) != len(expected):
-        return 0.0
-    if len(set(expected)) == 1 and len(set(actual)) == 1:
-        return 1.0
-    tau = float(kendalltau(expected, actual, variant="b").statistic)
-    return tau if math.isfinite(tau) else 0.0
-
-
-def _f1(precision: float, recall: float) -> float:
-    return 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-
-
-def _judge_value(value: Any) -> float:
-    if isinstance(value, dict):
-        value = value.get("verdict")
-    if isinstance(value, (float, int)):
-        return min(1.0, max(0.0, value))
-    return {"TRUE": 1.0, "UNKNOWN": 0.5}.get(str(value).strip().upper(), 0.0)
-
-
-_METRIC_COMPARISON = re.compile(r"([A-Z][A-Z0-9_.]*)\s*(>=|<=|==|>|<)\s*(-?\d+(?:\.\d+)?)")
-_COMPARE = {">=": operator.ge, "<=": operator.le, "==": operator.eq, ">": operator.gt, "<": operator.lt}
-_HIT_FIELDS = {
-    "TAKE_VERDICT": ("take_id", "verdict"),
-    "TAKE_DISPOSITION": ("take_id", "disposition"),
-    "TAKE_HIT": ("take_id",),
-    "EVENT_HIT": ("event_id", "anchor_id", "event_type"),
-    "PITCH_HIT": ("event_id", "anchor_id", "event_type"),
-    "VOWEL_HIT": ("window_id",),
-    "SELECTED_TAKE": ("take_id",),
-}
-_HIT_ALIASES = {
-    "TAKE_VERDICT_HIT": "TAKE_VERDICT", "TAKE_VERDICT_CORRECT": "TAKE_VERDICT",
-    "TAKE_DISPOSITION_HIT": "TAKE_DISPOSITION", "TAKE_DISPOSITION_CORRECT": "TAKE_DISPOSITION",
-    "EVENT_TYPE": "EVENT_HIT", "EVENT": "EVENT_HIT", "VOWEL": "VOWEL_HIT",
-    "TAKE": "TAKE_HIT",
-}
-
-
-@dataclass
-class _Requirements:
-    metrics: dict[str, float]
-    hits: dict[str, list[dict]]
-
-    def _hit(self, name: str, selector: Any) -> bool:
-        key = _HIT_ALIASES.get(name.upper(), name.upper())
-        if key not in _HIT_FIELDS:
-            return False
-        hits = self.hits[key]
-        if isinstance(selector, list):
-            return bool(selector) and all(self._hit(key, value) for value in selector)
-        if isinstance(selector, str):
-            return any(selector == row.get(field) for row in hits for field in _HIT_FIELDS[key])
-        if isinstance(selector, dict):
-            return any(all(field in row and row[field] == value for field, value in selector.items()) for row in hits)
-        return bool(hits) if selector is True else False
-
-    def passed(self, spec: Any) -> bool:
-        """Check a conjunction, an all/any expression, a hit selector, or a metric predicate."""
-        if isinstance(spec, str):
-            spec = spec.strip()
-            comparison = _METRIC_COMPARISON.fullmatch(spec)
-            if comparison:
-                key, op, threshold = comparison.groups()
-                return key in self.metrics and _COMPARE[op](self.metrics[key], float(threshold))
-            if ":" in spec:
-                key, value = spec.split(":", 1)
-                return self._hit(key.strip(), value.strip())
-            return self.metrics.get(spec, 0.0) > 0
-        if isinstance(spec, list):
-            return all(self.passed(child) for child in spec)
-        if not isinstance(spec, dict) or not spec:
-            return False
-        kind = spec.get("type", spec.get("kind"))
-        if isinstance(kind, str):
-            selector = {key: value for key, value in spec.items() if key not in {"type", "kind"}}
-            return self._hit(kind, selector)
-        for key, value in spec.items():
-            if key in {"all", "all_of"}:
-                passed = isinstance(value, list) and all(self.passed(child) for child in value)
-            elif key in {"any", "any_of"}:
-                passed = isinstance(value, list) and any(self.passed(child) for child in value)
-            elif key in {"part_a", "part_b"}:
-                passed = self.passed(value)
-            else:
-                passed = self._hit(key, value)
-            if not passed:
-                return False
-        return True
-
-
-def _score_a(payload: U2Payload, gt: U2GroundTruth) -> tuple[dict, dict, dict]:
-    correct_select = payload.selected_take == gt.part_a.selected_take
-    preds = {take.take_id: take for take in payload.take_assessments}
-    truth = gt.part_a.take_assessments
-    verdict_hits = []
-    disposition_hits = []
-    take_results = []
-    breathy_as_grit = False
-    for take in truth:
-        pred = preds.get(take.take_id)
-        verdict_ok = False
-        disposition_ok = False
-        if pred is not None:
-            verdict_ok = pred.verdict == take.verdict
-            same_direction = (pred.verdict == "合格混声") == (take.verdict == "合格混声")
-            disposition_ok = pred.disposition == take.disposition and (verdict_ok or same_direction)
-            if verdict_ok:
-                verdict_hits.append(vars(take))
-            if disposition_ok:
-                disposition_hits.append(vars(take))
-            if take.verdict == "漏气假声" and (pred.verdict == "声带挤卡" or pred.grit_severity >= 4):
-                breathy_as_grit = True
-        take_results.append({"take_id": take.take_id, "verdict_ok": verdict_ok, "disposition_ok": disposition_ok})
-
-    verdict_acc = len(verdict_hits) / len(truth)
-    rank_requires = verdict_acc >= 0.50
-    tau_drive = tau_breath = 0.0
-    if rank_requires and len(preds) == len(truth):
-        tau_drive = _tau_b([take.drive_rank for take in truth], [preds[take.take_id].drive_rank for take in truth])
-        tau_breath = _tau_b(
-            [take.breathiness_rank for take in truth], [preds[take.take_id].breathiness_rank for take in truth],
-        )
-    scores = {
-        "U2_A1": CHECK_POINTS["U2_A1"] if correct_select else 0.0,
-        "U2_A2": CHECK_POINTS["U2_A2"] * (0.75 * len(verdict_hits) + 0.25 * len(disposition_hits)) / len(truth),
-        "U2_A3": CHECK_POINTS["U2_A3"] * 0.5 * (max(0.0, tau_drive) + max(0.0, tau_breath)),
-    }
-    details = {
-        "correct_select": correct_select, "verdict_acc": verdict_acc, "rank_requires_passed": rank_requires,
-        "ranks_complete": len(preds) == len(truth), "tau_drive": tau_drive, "tau_breath": tau_breath,
-        "take_results": take_results,
-        "breathy_as_grit": breathy_as_grit,
-    }
-    hits = {
-        "TAKE_VERDICT": verdict_hits, "TAKE_DISPOSITION": disposition_hits,
-        "TAKE_HIT": [hit for hit in verdict_hits if hit in disposition_hits],
-        "SELECTED_TAKE": [{"take_id": payload.selected_take}] if correct_select else [],
-    }
-    return scores, details, hits
-
-
-def _score_b(payload: U2Payload, gt: U2GroundTruth) -> tuple[dict, dict, dict]:
-    hedged = _disqualified(payload.events)
-    matches = _match_events(payload.events, gt.events, hedged)
-    used = set(matches.values())
-    exempt = {
-        pi for pi, pred in enumerate(payload.events)
-        if pi not in used and pi not in hedged and any(_optional_match(pred, opt) for opt in gt.optional_events)
-    }
-    false_positives = sorted(set(range(len(payload.events))) - used - exempt)
-    decoy_fp = sum(any(_in_decoy(payload.events[pi], decoy) for decoy in gt.decoys) for pi in false_positives)
-    l1 = [gi for gi, event in enumerate(gt.events) if event.difficulty == "L1"]
-    l2 = [gi for gi, event in enumerate(gt.events) if event.difficulty == "L2"]
-    l1_recall = sum(gi in matches for gi in l1) / len(l1) if l1 else 1.0
-    l2_recall = sum(gi in matches for gi in l2) / len(l2) if l2 else 1.0
-    positives = len(used) + len(false_positives)
-    precision = len(used) / positives if positives else 0.0
-    l1_f1, l2_f1 = _f1(precision, l1_recall), _f1(precision, l2_recall)
-
-    pitch_events_hit = 0
-    pitch_correct = []
-    match_results = []
-    for gi, pi in sorted(matches.items()):
-        event = gt.events[gi]
-        answer = midi_from_note_name(event.pitch_note)
-        correct = None
-        if answer is not None:
-            pitch_events_hit += 1
-            actual = midi_from_note_name(payload.events[pi].pitch_note)
-            correct = actual is not None and abs(actual - answer) <= 1.0
-            if correct:
-                pitch_correct.append(vars(event))
-        match_results.append({
-            "event_id": event.event_id, "ground_truth_index": gi, "prediction_index": pi, "pitch_correct": correct,
-        })
-    predicted_vowels = {vowel.window_id: vowel.perceived_vowel for vowel in payload.high_note_vowels}
-    vowel_hits = [vars(vowel) for vowel in gt.vowels if predicted_vowels.get(vowel.window_id) == vowel.perceived_vowel]
-    scores = {
-        "U2_B1": CHECK_POINTS["U2_B1"] * l1_f1,
-        "U2_B2": CHECK_POINTS["U2_B2"] * l2_f1,
-        "U2_B3": CHECK_POINTS["U2_B3"] * len(pitch_correct) / pitch_events_hit if pitch_events_hit else 0.0,
-        "U2_B4": CHECK_POINTS["U2_B4"] * len(vowel_hits) / len(gt.vowels) if gt.vowels else 0.0,
-    }
-    details = {
-        "total_tp": len(used), "total_gt": len(gt.events), "exempt_fp": len(exempt),
-        "true_fp": len(false_positives), "decoy_fp": decoy_fp, "hedged_disqualified": len(hedged),
-        "global_precision": precision, "total_recall": len(used) / len(gt.events) if gt.events else 0.0,
-        "l1_recall": l1_recall, "l2_recall": l2_recall, "l1_f1": l1_f1, "l2_f1": l2_f1,
-        "pitch_events_hit": pitch_events_hit, "pitch_requires_passed": pitch_events_hit >= 1,
-        "pitch_notes_correct": len(pitch_correct),
-        "vowel_hits": len(vowel_hits), "matches": match_results,
-        "disqualified_prediction_indices": sorted(hedged),
-        "exempt_prediction_indices": sorted(exempt), "false_positive_indices": false_positives,
-    }
-    hits = {"EVENT_HIT": [vars(gt.events[gi]) for gi in matches], "PITCH_HIT": pitch_correct, "VOWEL_HIT": vowel_hits}
-    return scores, details, hits
-
-
-def _evaluate_v1(
-    diagnosis_path: str | Path | dict,
-    task_dir: str | Path | U2GroundTruth,
-    judge_results: dict | None = None,
-    simulate_judges: bool = False,
-) -> dict[str, Any]:
-    """Evaluate a submission against a task directory or already loaded ground truth."""
-    try:
-        raw = diagnosis_path if isinstance(diagnosis_path, dict) else load_json_or_report(diagnosis_path)
-    except (OSError, TypeError, ValueError) as exc:
-        return {"status": "EVAL_ERROR", "error": f"Failed to parse diagnosis JSON/report: {exc}", "final_score": None}
-    try:
-        gt = task_dir if isinstance(task_dir, U2GroundTruth) else load_u2_ground_truth(task_dir)
-    except (OSError, KeyError, TypeError, ValueError, csv.Error) as exc:
-        return {"status": "EVAL_ERROR", "error": f"Failed to load U2 ground truth: {exc}", "final_score": None}
-    payload, errors = validate_u2_payload(raw, {take.take_id for take in gt.part_a.take_assessments})
-    if payload is None:
-        return {"status": "EVAL_ERROR", "schema_errors": errors, "final_score": None}
-    if judge_results is not None and not isinstance(judge_results, dict):
-        return {"status": "EVAL_ERROR", "error": "judge_results must be an object", "final_score": None}
-
-    a_scores, a, a_hits = _score_a(payload, gt)
-    b_scores, b, b_hits = _score_b(payload, gt)
-    scores = {**a_scores, **b_scores}
-    aux = {"CORRECT_SELECT": a["correct_select"], "L1_RECALL_50": b["l1_recall"] >= 0.50}
-    metrics = {
-        **scores, "U2_A2_VERDICT_ACC": a["verdict_acc"], "PITCH_EVENTS_HIT": b["pitch_events_hit"],
-        "VOWEL_HITS": b["vowel_hits"], "EVENT_HITS": b["total_tp"], "L1_RECALL": b["l1_recall"],
-        "L2_RECALL": b["l2_recall"], "TAKE_VERDICT_HITS": len(a_hits["TAKE_VERDICT"]),
-        "TAKE_DISPOSITION_HITS": len(a_hits["TAKE_DISPOSITION"]),
-        **{f"AUX.{key}": value for key, value in aux.items()},
-    }
-    requirements = _Requirements(metrics, {**a_hits, **b_hits})
-
-    judge_mode = "program_only"
-    if judge_results is not None:
-        judge_mode = "external"
-    elif simulate_judges:
-        judge_mode = "proxy_simulated"
-
-    pending = []
-    anchor_results = []
-    for anchor in gt.anchors:
-        points = CHECK_POINTS[anchor.check_id]
-        passed = requirements.passed(anchor.requires_spec)
-        aux[anchor.requirement_id] = passed
-        result = 0.0
-        if passed and judge_results is not None:
-            result = _judge_value(judge_results.get(anchor.check_id, judge_results.get(anchor.anchor_id)))
-        elif passed and simulate_judges:
-            result = float(payload.part_c_decisions[f"{anchor.anchor_id}_verdict"] == anchor.verdict)
-        scores[anchor.check_id] = points * result
-        pending.append({
-            "id": anchor.check_id, "route": "TEXT", "points": points, "requires_passed": passed,
-            "q": anchor.q, "gt": anchor.gt, "pass": anchor.pass_text, "fail": anchor.fail_text,
-        })
-        anchor_results.append({
-            "anchor_id": anchor.anchor_id, "requires_passed": passed, "points_awarded": scores[anchor.check_id],
-        })
-
-    program = sum(a_scores.values()) + sum(b_scores.values())
-    text = sum(scores[anchor.check_id] for anchor in gt.anchors)
-    scores.update(program_subtotal_70=program, text_subtotal_30=text)
-    fires = {
-        "D_BREATHY_AS_GRIT": a["breathy_as_grit"], "D_DECOY_FP": b["decoy_fp"] >= 2,
-        "D_SPAM_FP": b["true_fp"] > len(gt.events), "D_DSP_OVERCLAIM": False,
-    }
-    if judge_results is not None:
-        fires["D_DSP_OVERCLAIM"] = _judge_value(judge_results.get("D_DSP_OVERCLAIM")) == 1.0
-    elif simulate_judges:
-        fires["D_DSP_OVERCLAIM"] = fires["D_BREATHY_AS_GRIT"] and fires["D_DECOY_FP"]
-    deductions = {key: points if fires[key] else 0.0 for key, points in DEDUCTIONS.items()}
-    deductions["total_applied"] = min(DEDUCTION_CAP, sum(deductions.values()))
-    raw_score = max(0.0, program + text - deductions["total_applied"])
-
-    caps = {
-        "CAP_WRONG_SELECT": {"triggered": not aux["CORRECT_SELECT"], "cap": CAPS["CAP_WRONG_SELECT"]},
-        "CAP_L1_MISS": {"triggered": not aux["L1_RECALL_50"], "cap": CAPS["CAP_L1_MISS"], "l1_recall": b["l1_recall"]},
-    }
-    capped_score = min([raw_score] + [cap["cap"] for cap in caps.values() if cap["triggered"]])
-    gate_passed = payload.selected_take not in gt.part_a.unsafe_takes
+def unique_rows(entries: list, key: str) -> dict:
+    """P0 #5 fix: withhold credit for EVERY occurrence of any repeated ID!"""
+    counts = Counter(r.get(key) for r in entries if isinstance(r, dict) and isinstance(r.get(key), str))
     return {
-        "status": "OK", "task_family": "U2", "gate_eval": "verdict", "judge_mode": judge_mode,
-        "gates": {GATE_ID: {
-            "passed": gate_passed, "verdict": "TRUE" if gate_passed else "FALSE", "triggered": not gate_passed,
-            "selected_take": payload.selected_take,
-        }},
-        "caps": caps, "aux": aux,
-        "scores": {key: round(value, 3) for key, value in scores.items()},
-        "deductions": deductions,
-        "raw_score": round(raw_score, 2),
-        "final_score": round(capped_score, 2) if gate_passed else 0.0,
-        "details": {**a, **b, "anchors": anchor_results},
-        "pending_judge_checks": pending,
+        r[key]: r for r in entries
+        if isinstance(r, dict) and isinstance(r.get(key), str) and counts[r[key]] == 1
     }
 
 
-def evaluate_u2(
-    diagnosis_path: str | Path | dict | list[Path],
-    task_dir: str | Path | U2GroundTruth,
-    judge_results: dict | None = None,
-    simulate_judges: bool = False,
-    *,
-    judge_mode: str | None = None,
-) -> dict[str, Any]:
-    """Dispatch from the checked task schema while retaining the v1 evaluation API."""
+def _stacked_labels(events: list[tuple[int, dict]]) -> set[int]:
+    """P0 #5 fix: reject EVERY event participating in a 3+ simultaneous distinct-label stack!"""
+    endpoints = sorted(
+        (t, begins, idx)
+        for idx, ev in events
+        for t, begins in ((ev["start_sec"], True), (ev["end_sec"], False))
+    )
+    labels = {idx: ev["event_type"] for idx, ev in events}
+    counts: Counter = Counter()
+    active: set[int] = set()
+    rejected: set[int] = set()
+    for _, begins, idx in endpoints:
+        lbl = labels[idx]
+        if begins:
+            active.add(idx)
+            counts[lbl] += 1
+            if len(counts) >= 3:
+                rejected.update(active)
+        else:
+            active.remove(idx)
+            counts[lbl] -= 1
+            if not counts[lbl]:
+                del counts[lbl]
+    return rejected
+
+
+def ev_overlap(a, b):
+    if a["track_id"] != b["track_id"]:
+        return 0.0
+    lo, hi = max(a["start_sec"], b["start_sec"]), min(a["end_sec"], b["end_sec"])
+    return hi - lo if hi > lo else 0.0
+
+
+def ev_iou(a, b):
+    ov = ev_overlap(a, b)
+    da, db = a["end_sec"] - a["start_sec"], b["end_sec"] - b["start_sec"]
+    return ov / (da + db - ov) if (da + db - ov) > 0 else 0.0
+
+
+def ev_matches(pred, truth):
+    if pred["track_id"] != truth["track_id"] or pred["event_type"] != truth["event_type"]:
+        return False
+    ov = ev_overlap(pred, truth)
+    dt, dp = truth["end_sec"] - truth["start_sec"], pred["end_sec"] - pred["start_sec"]
+    return ev_iou(pred, truth) >= 0.40 - _EPS or (ov / dt >= 0.60 - _EPS and dp / dt <= 2.5 + _EPS)
+
+
+def _as_str(val) -> str | None:
+    return val if isinstance(val, str) else None
+
+
+def _is_finite_num(val) -> bool:
+    return (isinstance(val, (int, float)) and not isinstance(val, bool)
+            and (isinstance(val, int) or math.isfinite(val)))
+
+
+def _has_nonblank_str(val) -> bool:
+    return isinstance(val, str) and bool(val.strip())
+
+
+def evaluate_answer(ans: dict, gt: dict, decoys: list[dict], *, judge_results: dict | None = None, simulate_judges: bool = False) -> dict:
+    if not isinstance(ans, dict):
+        return {"status": "EVAL_ERROR", "error": "Answer root must be an object", "final_score": None}
+    pa = ans.get("part_a") if isinstance(ans.get("part_a"), dict) else {}
+    pb = ans.get("part_b") if isinstance(ans.get("part_b"), dict) else {}
+    pc = ans.get("part_c_decisions") if isinstance(ans.get("part_c_decisions"), dict) else {}
+    sel = _as_str(pa.get("selected_mix"))
+    if sel not in MIX_IDS:
+        return {"status": "EVAL_ERROR", "error": "Invalid selected_mix", "final_score": None}
+    if simulate_judges and judge_results is not None:
+        return {"status": "EVAL_ERROR", "error": "Cannot combine simulate_judges and judge_results", "final_score": None}
+    # P0 #6: formal judge results check (guarded against unhashable types!)
+    c_ids = [f"U2V_C{i}" for i in range(1, 6)]
+    if not simulate_judges:
+        if not isinstance(judge_results, dict) or any(cid not in judge_results for cid in c_ids):
+            return {"status": "EVAL_ERROR", "error": "Formal evaluation requires judge_results for U2V_C1..U2V_C5", "final_score": None}
+        judgements = {}
+        for cid in c_ids:
+            raw_j = judge_results[cid]
+            v = _as_str(raw_j.get("verdict")) if isinstance(raw_j, dict) else _as_str(raw_j)
+            if v not in JUDGE_VERDICTS:
+                return {"status": "EVAL_ERROR", "error": f"Invalid judge verdict for {cid}", "final_score": None}
+            judgements[cid] = v
+        raw_u = judge_results.get("D_UNGROUNDED_CLAIM", "UNKNOWN")
+        uv = _as_str(raw_u.get("verdict")) if isinstance(raw_u, dict) else _as_str(raw_u)
+        if uv not in JUDGE_VERDICTS:
+            return {"status": "EVAL_ERROR", "error": "Invalid D_UNGROUNDED_CLAIM verdict", "final_score": None}
+        judgements["D_UNGROUNDED_CLAIM"] = uv
+    else:
+        judgements = None
+
+    # Part A: unique_rows for CREDIT; scan ALL submitted rows (type-safe!) for PENALTIES, CONTRADICTIONS & EVIDENCE!
+    selected_truth = gt["part_a"]["selected_mix"]
+    unsafe_truth = frozenset(gt["part_a"].get("unsafe_mixes", ()))
+    gt_mix_by_id = {tr["mix_id"]: tr for tr in gt["part_a"]["mix_assessments"]}
+    mix_list = pa.get("mix_assessments") if isinstance(pa.get("mix_assessments"), list) else []
+    a_rows = unique_rows(mix_list, "mix_id")
+    v_hits = d_hits = p_hits = c_hits = j_hits = m_hits = m_disp_hits = lead_fault_disp_hits = sel_conf_hit = 0
+    m_ev_ok = 0
+    mask_as_tech = False
+    any_fault_released = False
+    any_self_contradictory_disp = False
+    all_mix_ev_ok = len(mix_list) > 0
+    for raw_row in mix_list:
+        if not isinstance(raw_row, dict):
+            all_mix_ev_ok = False
+            continue
+        if not _has_nonblank_str(raw_row.get("evidence")):
+            all_mix_ev_ok = False
+        mid = _as_str(raw_row.get("mix_id"))
+        tr = gt_mix_by_id.get(mid) if mid is not None else None
+        gv = _as_str(raw_row.get("verdict"))
+        gd = _as_str(raw_row.get("disposition"))
+        if gv in VERDICT_DISPOSITION and gd != VERDICT_DISPOSITION[gv]:
+            any_self_contradictory_disp = True
+        if tr is not None:
+            if mid != selected_truth and gd == "核验放行":
+                any_fault_released = True
+            if (tr["verdict"] == "伴奏掩蔽主唱" and gv in _SOLO_FAULTS) or (tr["verdict"] in _SOLO_FAULTS and gv == "伴奏掩蔽主唱"):
+                mask_as_tech = True
+
+    for tr in gt["part_a"]["mix_assessments"]:
+        mid, g = tr["mix_id"], a_rows.get(tr["mix_id"], {})
+        gv = _as_str(g.get("verdict"))
+        gd = _as_str(g.get("disposition"))
+        gp = _as_str(g.get("lead_prominence"))
+        vh = gv == tr["verdict"]
+        dh = gd == tr["disposition"] and (vh or (gv is not None and VERDICT_DISPOSITION.get(gv) == tr["disposition"]))
+        ph = gp == tr["lead_prominence"]
+        ch = g.get("backing_confounder") is tr["backing_confounder"]
+        has_ev = _has_nonblank_str(g.get("evidence"))
+        if mid == selected_truth:
+            sel_conf_hit = int(ch)
+        v_hits += int(vh); d_hits += int(dh); p_hits += int(ph); c_hits += int(ch)
+        j_hits += int(ph and ch)
+        if tr["verdict"] == "伴奏掩蔽主唱":
+            m_hits += int(vh)
+            m_disp_hits += int(vh and dh)
+            m_ev_ok += int(has_ev)
+        elif tr["verdict"] in _SOLO_FAULTS:
+            lead_fault_disp_hits += int(vh and dh)
+    sel_hit = int(sel == selected_truth)
+    sel_row = a_rows.get(sel, {})
+    sel_ev_ok = _has_nonblank_str(sel_row.get("evidence"))
+    sel_consistent = int(
+        sel_hit and _as_str(sel_row.get("verdict")) == "合格颤音主唱混音"
+        and _as_str(sel_row.get("disposition")) == "核验放行" and _as_str(sel_row.get("lead_prominence")) == "主唱清晰"
+    )
+    a1 = float(sel_consistent)
+    a2 = 0.75 * (v_hits / 6.0) + 0.25 * (d_hits / 6.0)
+    a3 = (0.5 * (p_hits / 6.0) + 0.5 * (c_hits / 6.0)) if v_hits >= 3 else 0.0
+
+    # Part B events: type-safe, S_n permutation-invariant, and STRICTLY MONOTONE!
+    gt_evs = gt["part_b"]["events"]
+    sub_evs = pb.get("events") if isinstance(pb.get("events"), list) else []
+    elig = {}
+    valid_bounds = {}
+    all_sub_ev_nonblank = True
+    for i, r in enumerate(sub_evs):
+        if not isinstance(r, dict) or not _has_nonblank_str(r.get("evidence")):
+            all_sub_ev_nonblank = False
+        if (isinstance(r, dict) and _as_str(r.get("track_id")) == EVENT_TRACK and _as_str(r.get("event_type")) in EVENT_TYPES
+                and _is_finite_num(r.get("start_sec")) and _is_finite_num(r.get("end_sec"))
+                and 0.0 <= r["start_sec"] < r["end_sec"] <= EVENT_TRACK_SECONDS):
+            valid_bounds[i] = r
+            if (r["end_sec"] - r["start_sec"]) <= 10.0 + _EPS:
+                elig[i] = r
+
+    # 100% S_n permutation-invariant canonical key covering EVERY schema field of an event!
+    def _ev_canonical_key(ev: dict) -> tuple:
+        ev_raw = ev.get("evidence")
+        ev_is_str = isinstance(ev_raw, str)
+        ev_strip = ev_raw.strip() if ev_is_str else ""
+        pn_raw = _as_str(ev.get("pitch_note"))
+        return (
+            float(ev["start_sec"]),
+            float(ev["end_sec"]),
+            str(ev["event_type"]),
+            pn_raw is not None,
+            pn_raw or "",
+            bool(ev_strip),
+            ev_strip,
+            ev_raw if ev_is_str else "",
+        )
+
+    # Compute pitch_conflicted OVER ALL valid_bounds BEFORE Rule A!
+    # Monotone invariant: adding ANY Rule-A false event can NEVER erase a conflicting pitch pair!
+    pitch_conflicted: set[int] = set()
+    valid_list = sorted(valid_bounds.items(), key=lambda kv: _ev_canonical_key(kv[1]))
+    for idx_a in range(len(valid_list)):
+        ia, ea = valid_list[idx_a]
+        for idx_b in range(idx_a + 1, len(valid_list)):
+            ib, eb = valid_list[idx_b]
+            if eb["start_sec"] > ea["end_sec"] + _EPS:
+                break
+            if ea["event_type"] == eb["event_type"] and ev_iou(ea, eb) >= 0.85 - _EPS:
+                pa_m = pitch_to_midi(_as_str(ea.get("pitch_note")))
+                pb_m = pitch_to_midi(_as_str(eb.get("pitch_note")))
+                if pa_m != pb_m:
+                    pitch_conflicted.update((ia, ib))
+
+    rej = set()
+    eitems = sorted(elig.items(), key=lambda kv: (kv[1]["start_sec"], kv[1]["end_sec"], kv[1]["event_type"], kv[0]))
+    for ia_idx in range(len(eitems)):
+        ia, ea = eitems[ia_idx]
+        for ib_idx in range(ia_idx + 1, len(eitems)):
+            ib, eb = eitems[ib_idx]
+            if eb["start_sec"] > ea["end_sec"] + 0.12 + _EPS:
+                break
+            if ea["event_type"] != eb["event_type"]:
+                ov = ev_overlap(ea, eb)
+                min_d = min(ea["end_sec"] - ea["start_sec"], eb["end_sec"] - eb["start_sec"])
+                if ev_iou(ea, eb) >= 0.60 - _EPS or (min_d > 0 and ov / min_d >= 0.60 - _EPS):
+                    rej.update((ia, ib))
+    # Reject ALL events in any 3+ simultaneous distinct-label overlap (P0 #5!)
+    rej.update(_stacked_labels(list(valid_bounds.items())))
+    elig = {i: e for i, e in elig.items() if i not in rej}
+
+    elig_list = sorted(elig.items(), key=lambda kv: _ev_canonical_key(kv[1]))
+
+    gkeys = [i for i, _ in elig_list]
+    matched = {}
+    if gkeys:
+        W = np.zeros((len(gt_evs), len(gkeys) + len(gt_evs)))
+        for r_i, te in enumerate(gt_evs):
+            for c_i, pk in enumerate(gkeys):
+                if ev_matches(elig[pk], te):
+                    W[r_i, c_i] = len(gt_evs) + 1 + ev_iou(elig[pk], te)
+        ri, ci = linear_sum_assignment(W, maximize=True)
+        for r_i, c_i in zip(ri, ci):
+            if W[r_i, c_i] > 0:
+                matched[int(r_i)] = gkeys[int(c_i)]
+    used = set(matched.values())
+    true_fp = [i for i in range(len(sub_evs)) if i not in used]
+
+    # Close decoy fragmentation AND decoy swallowing: compute merged interval UNION across ALL valid predictions!
+    decoy_zones = set()
+    for d in decoys:
+        segs = sorted(
+            (max(r["start_sec"], d["start_sec"]), min(r["end_sec"], d["end_sec"]))
+            for r in valid_bounds.values()
+            if r["track_id"] == d["track_id"] and min(r["end_sec"], d["end_sec"]) > max(r["start_sec"], d["start_sec"])
+        )
+        union_ov = 0.0
+        if segs:
+            cur_lo, cur_hi = segs[0]
+            for lo, hi in segs[1:]:
+                if lo <= cur_hi + _EPS:
+                    cur_hi = max(cur_hi, hi)
+                else:
+                    union_ov += cur_hi - cur_lo
+                    cur_lo, cur_hi = lo, hi
+            union_ov += cur_hi - cur_lo
+        ddur = d["end_sec"] - d["start_sec"]
+        if union_ov >= 0.35 - _EPS and (union_ov / ddur) >= 0.25 - _EPS:
+            decoy_zones.add(d["decoy_id"])
+
+    prec = len(matched) / (len(matched) + len(true_fp)) if (len(matched) + len(true_fp)) else 0.0
+    l1_tot = sum(1 for e in gt_evs if e["difficulty"] == "L1")
+    l2_tot = sum(1 for e in gt_evs if e["difficulty"] == "L2")
+    l1_hits = sum(1 for gi in matched if gt_evs[gi]["difficulty"] == "L1")
+    l2_hits = sum(1 for gi in matched if gt_evs[gi]["difficulty"] == "L2")
+    l1_lip_fry_hits = sum(1 for gi in matched if gt_evs[gi]["event_type"] in {"唇颤音", "气泡音"})
+    l1_rec, l2_rec = l1_hits / l1_tot, l2_hits / l2_tot
+    b1 = 2 * prec * l1_rec / (prec + l1_rec) if (prec + l1_rec) else 0.0
+    b2 = 2 * prec * l2_rec / (prec + l2_rec) if (prec + l2_rec) else 0.0
+
+    gt_pitch = {i: e["gt_midi"] for i, e in enumerate(gt_evs) if "gt_midi" in e}
+    p_ev_hits = p_correct = 0
+    for gi, pi in matched.items():
+        if gi in gt_pitch:
+            p_ev_hits += 1
+            if pi not in pitch_conflicted:
+                # Monotone anti-gaming invariant: scan ALL valid_bounds predictions (not just elig!)
+                anchor_pitches = {
+                    pitch_to_midi(_as_str(valid_bounds[ok_i].get("pitch_note")))
+                    for ok_i in valid_bounds
+                    if ev_matches(valid_bounds[ok_i], gt_evs[gi])
+                }
+                pm = pitch_to_midi(_as_str(sub_evs[pi].get("pitch_note")))
+                if pm is not None and anchor_pitches == {pm} and abs(pm - gt_pitch[gi]) <= 1.0 + _EPS:
+                    p_correct += 1
+    b3 = (p_correct / len(gt_pitch)) if (p_ev_hits >= 1 and gt_pitch) else 0.0
+
+    # Part B4 windows: unique_rows for CREDIT; scan ALL submitted rows (type-safe!) for back_as_lead & notes!
+    gt_win_by_id = {tw["window_id"]: tw for tw in gt["part_b"]["technique_windows"]}
+    w_list = pb.get("technique_windows") if isinstance(pb.get("technique_windows"), list) else []
+    w_rows = unique_rows(w_list, "window_id")
+    b4_hits = back_w_hits = solo_w_hits = 0
+    back_w_ev_ok = solo_w_ev_ok = 0
+    back_as_lead = False
+    all_win_notes_ok = len(w_list) > 0
+    for raw_w in w_list:
+        if not isinstance(raw_w, dict):
+            all_win_notes_ok = False
+            continue
+        if not _has_nonblank_str(raw_w.get("dsp_trap_note")):
+            all_win_notes_ok = False
+        wid = _as_str(raw_w.get("window_id"))
+        wt = _as_str(raw_w.get("technique"))
+        tw = gt_win_by_id.get(wid) if wid is not None else None
+        if tw is not None and tw["technique"] in BACKING_WIN_LABELS and wt in SOLO_WIN_LABELS:
+            back_as_lead = True
+    for tw in gt["part_b"]["technique_windows"]:
+        g = w_rows.get(tw["window_id"], {})
+        ok = _as_str(g.get("track_id")) == WINDOW_TRACK and _as_str(g.get("technique")) == tw["technique"]
+        has_note = _has_nonblank_str(g.get("dsp_trap_note"))
+        b4_hits += int(ok)
+        if tw["technique"] in BACKING_WIN_LABELS:
+            back_w_hits += int(ok)
+            back_w_ev_ok += int(ok and has_note)
+        elif tw["technique"] in SOLO_WIN_LABELS:
+            solo_w_hits += int(ok)
+            solo_w_ev_ok += int(ok and has_note)
+    b4 = b4_hits / 4.0
+
+    # Strict monotone evidence grounding across ALL submitted rows (closing direct-evaluator whitespace & Rule-A bypasses!)
+    matched_ev_nonblank = all_sub_ev_nonblank and all(_has_nonblank_str(sub_evs[pi].get("evidence")) for pi in matched.values())
+    c_reqs = {
+        "U2V_C1": ("q1_verdict", sel_consistent == 1 and sel_conf_hit == 1 and sel_ev_ok and all_mix_ev_ok and not any_fault_released and not any_self_contradictory_disp),
+        "U2V_C2": ("q2_verdict", back_w_hits >= 2 and back_w_ev_ok >= 2 and all_win_notes_ok and len(decoy_zones) == 0 and l1_hits >= 4),
+        "U2V_C3": ("q3_verdict", m_disp_hits == 2 and p_hits >= 5 and m_ev_ok == 2 and all_mix_ev_ok and not any_self_contradictory_disp),
+        "U2V_C4": ("q4_verdict", solo_w_hits >= 2 and solo_w_ev_ok >= 2 and all_win_notes_ok and l1_lip_fry_hits >= 2 and matched_ev_nonblank),
+        "U2V_C5": (
+            "q5_verdict",
+            p_correct >= 2 and v_hits >= 4 and d_hits >= 4 and m_disp_hits >= 1 and lead_fault_disp_hits >= 2
+            and not any_fault_released and not any_self_contradictory_disp
+            and l2_hits >= 2 and matched_ev_nonblank and sel_ev_ok and all_mix_ev_ok,
+        ),
+    }
+    c_score = 0.0
+    for cid, (qk, req_ok) in c_reqs.items():
+        dhit = _as_str(pc.get(qk)) == PART_C_GT[qk]
+        jok = dhit if simulate_judges else (judgements[cid] == "TRUE")
+        if req_ok and dhit and jok:
+            c_score += 6.0
+
+    raw = 5.0 * a1 + 15.0 * a2 + 5.0 * a3 + 15.0 * b1 + 15.0 * b2 + 5.0 * b3 + 10.0 * b4 + c_score
+    ungrounded = False if simulate_judges else (judgements["D_UNGROUNDED_CLAIM"] == "TRUE")
+    ded = min(20.0,
+              (10.0 if (back_as_lead or len(decoy_zones) >= 1) else 0.0)
+              + (10.0 if mask_as_tech else 0.0)
+              + (15.0 if (len(true_fp) >= 5 or (len(sub_evs) >= 3 and prec < 0.45)) else 0.0)
+              + (10.0 if ungrounded else 0.0))
+
+    safe = sel not in unsafe_truth
+    cap_wrong = safe and (sel_hit == 0)
+    # P0 #3 fix: L2_HITS <= 1 triggers severe attribution cap independently of Part A!
+    failed_dims = sum((b4_hits < 3, j_hits < 4, len(decoy_zones) > 1, l1_hits < 4 or l2_hits < 2))
+    severe = (b4_hits <= 1 or j_hits <= 2 or len(decoy_zones) >= 3 or l1_hits <= 2 or l2_hits <= 1)
+    cap_attr = (failed_dims >= 2) or severe
+    limit = min(100.0, 45.0 if cap_wrong else 100.0, 28.0 if cap_attr else 100.0)
+    final = min(limit, max(0.0, raw - ded)) if safe else 0.0
+    return {
+        "status": "OK",
+        "final_score": round(final, 2), "raw_score": round(raw, 2), "deduction": ded,
+        "safe": safe, "cap_wrong": cap_wrong, "cap_attr": cap_attr,
+        "parts": dict(A=round(5*a1+15*a2+5*a3, 2), B=round(15*b1+15*b2+5*b3+10*b4, 2), C=c_score),
+        "metrics": dict(A_JOINT_HITS=j_hits, A2_VERDICT_HITS=v_hits, A2_DISPOSITION_HITS=d_hits,
+                        PART_A_MASKED_DISPOSITION_HITS=m_disp_hits,
+                        B4_HITS=b4_hits, L1_HITS=l1_hits, L2_HITS=l2_hits,
+                        B3_PITCH_HITS=p_correct, DECOY_DISTINCT_FP=len(decoy_zones), TRUE_FP=len(true_fp),
+                        SELECTED_MIX=sel),
+    }
+
+
+_MARKDOWN_RESULT = re.compile(
+    r"^ {0,3}#{1,6}[ \t]+定量结果(?:[ \t]+#+)?[ \t]*\n"
+    r"(?:[ \t]*\n)*[ \t]*(?P<fence>`{3,})[ \t]*json[ \t]*\n"
+    r"(?P<payload>.*?)^[ \t]*(?P=fence)`*[ \t]*$",
+    re.MULTILINE | re.DOTALL | re.IGNORECASE,
+)
+
+
+def load_submission(path: Path) -> dict:
+    """Read standalone JSON or the fenced JSON under a 定量结果 Markdown heading."""
+    path = Path(path)
+    text = path.read_text(encoding="utf-8-sig")
+    if path.suffix.lower() == ".json" or text.lstrip().startswith("{"):
+        return read_json_object(text)
+    results = list(_MARKDOWN_RESULT.finditer(text))
+    if len(results) != 1:
+        raise ValueError("Expected one fenced JSON block under a 定量结果 heading")
+    return read_json_object(results[0]["payload"])
+
+
+def load_task_truth(task_dir: Path) -> tuple[dict, list[dict]]:
+    private = Path(task_dir) / "private"
+    truth = read_json_object((private / "ground_truth.json").read_text(encoding="utf-8"))
+    with (private / "decoys.csv").open(encoding="utf-8", newline="") as handle:
+        decoys = [
+            {**row, "start_sec": float(row["start_sec"]), "end_sec": float(row["end_sec"])}
+            for row in csv.DictReader(handle)
+        ]
+    return truth, decoys
+
+
+def evaluate_submission_file(task_dir: Path, submission_path: Path, *,
+                             judge_results_path: Path | None = None, simulate_judges: bool = False) -> dict:
     try:
-        if judge_mode is not None and judge_mode not in v22.JUDGE_MODES:
-            raise ValueError(f"Unknown judge mode {judge_mode!r}")
-        if simulate_judges and judge_mode not in (None, "proxy_simulated"):
-            raise ValueError("--simulate-judges means --judge-mode proxy_simulated")
-        if not isinstance(task_dir, U2GroundTruth) and task_schema_version(task_dir) == v22.SCHEMA_VERSION:
-            mode = judge_mode
-            if mode is None:
-                mode = "proxy_simulated" if simulate_judges else "external_verified" if judge_results is not None else "program_only"
-            return evaluate_v22(diagnosis_path, load_v22_task(task_dir), judge_mode=mode, judge_results=judge_results)
-        if judge_mode == "external_verified" and judge_results is None:
-            raise ValueError("external_verified requires a judge receipt")
-        if judge_mode in ("program_only", "proxy_simulated") and judge_results is not None:
-            raise ValueError("Judge receipts require external_verified mode")
-        return _evaluate_v1(diagnosis_path, task_dir, judge_results, simulate_judges or judge_mode == "proxy_simulated")
-    except (OSError, KeyError, TypeError, ValueError, RuntimeError, OverflowError) as exc:
-        return {"status": "EVAL_ERROR", "error": str(exc), "final_score": None, "proxy_total": None, "text_score": None}
+        answer = load_submission(submission_path)
+        truth, decoys = load_task_truth(task_dir)
+        judges = (read_json_object(Path(judge_results_path).read_text(encoding="utf-8-sig"))
+                  if judge_results_path is not None else None)
+    except (OSError, ValueError, KeyError) as exc:
+        return {"status": "EVAL_ERROR", "error": str(exc), "final_score": None}
+    return evaluate_answer(answer, truth, decoys, judge_results=judges, simulate_judges=simulate_judges)

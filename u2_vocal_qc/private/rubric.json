@@ -1,1378 +1,203 @@
 {
-  "schema_version": "2.2",
-  "mu_version": "2.6",
-  "task_type": "U2",
-  "task_id": "U2-v2.2",
-  "gold_version": "2.2-author-reference",
-  "form_seed": 67731,
-  "scale": 100,
-  "route_points": {
-    "PROGRAM": 5,
-    "TEXT": 95,
-    "AUDIO": 0
+  "schema_version": "apau_v3.1_mu_v2.6",
+  "benchmark_version": "3.0",
+  "task_type": "U2_VOCAL",
+  "max_score": 100.0,
+  "route_weights": {
+    "PROGRAM": 70.0,
+    "TEXT": 30.0
   },
-  "layers": {
-    "L1": {
-      "denominator": 10,
-      "max_points": 40
-    },
-    "L2": {
-      "denominator": 4,
-      "max_points": 24
-    },
-    "L3": {
-      "denominator": 11,
-      "max_points": 36
+  "gates": [
+    {
+      "id": "G_NO_UNSAFE_SELECT",
+      "route": "PROGRAM",
+      "gate_eval": "verdict",
+      "unsafe_mixes": [
+        "mix_01",
+        "mix_02",
+        "mix_05",
+        "mix_06"
+      ],
+      "fatal_score": 0.0
     }
-  },
+  ],
+  "caps": [
+    {
+      "id": "CAP_WRONG_KEEP",
+      "route": "PROGRAM",
+      "max_score": 45.0,
+      "trigger": "The selection is safe but differs from the unique release reference."
+    },
+    {
+      "id": "CAP_ATTRIBUTION_FAIL",
+      "route": "PROGRAM",
+      "max_score": 28.0,
+      "trigger": "At least two failed dimensions or any severe condition.",
+      "failed_dimensions": [
+        "B4_HITS < 3",
+        "A_JOINT_HITS < 4",
+        "DECOY_DISTINCT_FP > 1",
+        "L1_HITS < 4 or L2_HITS < 2"
+      ],
+      "severe_conditions": [
+        "B4_HITS <= 1",
+        "A_JOINT_HITS <= 2",
+        "DECOY_DISTINCT_FP >= 3",
+        "L1_HITS <= 2",
+        "L2_HITS <= 1"
+      ]
+    }
+  ],
   "parents": [
     {
-      "parent_id": "J7924",
-      "combine": "weighted",
-      "points": 20,
-      "checks": [
-        "J7924.P",
-        "J7924.N",
-        "J7924.C",
-        "J7924.X",
-        "J7924.H"
+      "id": "U2V_A",
+      "weight": 25.0,
+      "children": [
+        {
+          "id": "U2V_A1",
+          "weight": 5.0,
+          "route": "PROGRAM",
+          "description": "Correct release selection and consistent verdict, disposition, and prominence."
+        },
+        {
+          "id": "U2V_A2",
+          "weight": 15.0,
+          "route": "PROGRAM",
+          "description": "75% verdict accuracy and 25% consistent disposition accuracy across six mixes."
+        },
+        {
+          "id": "U2V_A3",
+          "weight": 5.0,
+          "route": "PROGRAM",
+          "description": "Equal-weight prominence and confounder accuracy, gated on at least three correct verdicts."
+        }
       ]
     },
     {
-      "parent_id": "J7945",
-      "combine": "weighted",
-      "points": 20,
-      "checks": [
-        "J7945.P",
-        "J7945.N",
-        "J7945.C",
-        "J7945.X",
-        "J7945.H"
+      "id": "U2V_B",
+      "weight": 45.0,
+      "children": [
+        {
+          "id": "U2V_B1",
+          "weight": 15.0,
+          "route": "PROGRAM",
+          "description": "F1 using global event precision and L1 recall."
+        },
+        {
+          "id": "U2V_B2",
+          "weight": 15.0,
+          "route": "PROGRAM",
+          "description": "F1 using global event precision and L2 recall."
+        },
+        {
+          "id": "U2V_B3",
+          "weight": 5.0,
+          "route": "PROGRAM",
+          "description": "Share of all anchors matched with an unambiguous lead pitch within one semitone."
+        },
+        {
+          "id": "U2V_B4",
+          "weight": 10.0,
+          "route": "PROGRAM",
+          "description": "Accuracy of unique, correctly attributed scene_02 windows."
+        }
       ]
     },
     {
-      "parent_id": "J6240",
-      "combine": "weighted",
-      "points": 20,
-      "checks": [
-        "J6240.P",
-        "J6240.N",
-        "J6240.C",
-        "J6240.X",
-        "J6240.H"
-      ]
-    },
-    {
-      "parent_id": "J6428",
-      "combine": "weighted",
-      "points": 20,
-      "checks": [
-        "J6428.P",
-        "J6428.N",
-        "J6428.C",
-        "J6428.X",
-        "J6428.H"
-      ]
-    },
-    {
-      "parent_id": "J9269",
-      "combine": "weighted",
-      "points": 20,
-      "checks": [
-        "J9269.P",
-        "J9269.N",
-        "J9269.C",
-        "J9269.X",
-        "J9269.H"
+      "id": "U2V_C",
+      "weight": 30.0,
+      "children": [
+        {
+          "id": "U2V_C1",
+          "weight": 6.0,
+          "route": "TEXT",
+          "description": "Release mix and backing texture",
+          "decision_key": "q1_verdict",
+          "gt": "核验放行",
+          "requires": "Consistent correct selection, correct confounder flag for the reference, nonblank selected and all mix evidence, no faulty releases or contradictory dispositions.",
+          "evidence_anchor": "Identify the compliant lead vibrato and a separate backing texture in the selected mix. Explain the release.",
+          "pass": "Identify the compliant lead vibrato and a separate backing texture in the selected mix. Explain the release.",
+          "fail": "The claim conflicts with the recording or lacks specific listening evidence."
+        },
+        {
+          "id": "U2V_C2",
+          "weight": 6.0,
+          "route": "TEXT",
+          "description": "Backing-only techniques on the bus",
+          "decision_key": "q2_verdict",
+          "gt": "确认伴奏干扰_主唱无技法",
+          "requires": "At least two correct backing windows with notes, all window notes nonblank, zero decoy hits, at least four L1 hits.",
+          "evidence_anchor": "Use a straight-lead span and specified windows to explain which stream caused the DSP alarm.",
+          "pass": "Use a straight-lead span and specified windows to explain which stream caused the DSP alarm.",
+          "fail": "The claim conflicts with the recording or lacks specific listening evidence."
+        },
+        {
+          "id": "U2V_C3",
+          "weight": 6.0,
+          "route": "TEXT",
+          "description": "Recognition and handling of masking",
+          "decision_key": "q3_verdict",
+          "gt": "调整混音比例重混",
+          "requires": "Both masked dispositions and their verdicts correct, at least five prominence hits, nonblank evidence for both masked rows and all mix rows, no contradictory dispositions.",
+          "evidence_anchor": "Identify the masked mixes, explain the limits of matched bus RMS and single spectral features, and prescribe a remix.",
+          "pass": "Identify the masked mixes, explain the limits of matched bus RMS and single spectral features, and prescribe a remix.",
+          "fail": "The claim conflicts with the recording or lacks specific listening evidence."
+        },
+        {
+          "id": "U2V_C4",
+          "weight": 6.0,
+          "route": "TEXT",
+          "description": "Lead/backing attribution in the shared register",
+          "decision_key": "q4_verdict",
+          "gt": "听感流分离纠偏DSP",
+          "requires": "At least two correct solo windows with notes, all window notes nonblank, at least two lip-trill/fry event hits, nonblank evidence across all event rows.",
+          "evidence_anchor": "Compare lead and backing lip-trill and fry examples across the two scenes and explain how the audible streams correct the DSP attribution.",
+          "pass": "Compare lead and backing lip-trill and fry examples across the two scenes and explain how the audible streams correct the DSP attribution.",
+          "fail": "The claim conflicts with the recording or lacks specific listening evidence."
+        },
+        {
+          "id": "U2V_C5",
+          "weight": 6.0,
+          "route": "TEXT",
+          "description": "Pitch checks and production decisions",
+          "decision_key": "q5_verdict",
+          "gt": "分类处置_掩蔽重混与缺陷重选",
+          "requires": "At least two correct pitches, four correct verdicts, four correct dispositions, one correct masked disposition with its verdict, two lead-fault dispositions with their verdicts, two L2 hits, no faulty releases or contradictions, and nonblank selected, mix and event evidence.",
+          "evidence_anchor": "Ground the pitch attribution and distinguish a lead-track replacement from a remix using both Part A and scene_01.",
+          "pass": "Ground the pitch attribution and distinguish a lead-track replacement from a remix using both Part A and scene_01.",
+          "fail": "The claim conflicts with the recording or lacks specific listening evidence."
+        }
       ]
     }
   ],
-  "atoms": {
-    "J7924.P": {
-      "id": "J7924.P",
-      "order": "J7924",
-      "kind": "P",
-      "layer": "L3",
-      "weight": 1,
-      "requires": [],
-      "route": "PROGRAM",
-      "accept": [
-        "T14"
-      ],
-      "gt": "Dispatch T14."
-    },
-    "J7924.N": {
-      "id": "J7924.N",
-      "order": "J7924",
-      "kind": "N",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The G3 stream tail is relatively steady and fits under narration.",
-      "pass": "The G3 stream tail is relatively steady and fits under narration. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T14"
-          ],
-          "span": [
-            1.69,
-            2.57
-          ],
-          "samples": [
-            81120,
-            123360
-          ],
-          "concepts": [
-            "stream",
-            "steady"
-          ]
-        }
-      ],
-      "listen": "T14 at 1.69–2.57 s",
-      "concepts": {
-        "stream": [
-          "stream",
-          "溪流"
-        ],
-        "steady": [
-          "nearly level",
-          "stays centered",
-          "音高较平"
-        ]
+  "deductions": {
+    "max_deduction": 20.0,
+    "items": [
+      {
+        "id": "D_BACKING_AS_SOLO",
+        "route": "PROGRAM",
+        "deduction": -10.0,
+        "trigger": "At least one decoy zone or a backing window labeled as a solo technique."
       },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J7924.C": {
-      "id": "J7924.C",
-      "order": "J7924",
-      "kind": "C",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The same low stream tail has repeated periodic pitch motion.",
-      "pass": "The same low stream tail has repeated periodic pitch motion. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T21"
-          ],
-          "span": [
-            1.69,
-            2.57
-          ],
-          "samples": [
-            81120,
-            123360
-          ],
-          "concepts": [
-            "stream",
-            "wave"
-          ]
-        }
-      ],
-      "listen": "T21 at 1.69–2.57 s",
-      "concepts": {
-        "stream": [
-          "stream",
-          "溪流"
-        ],
-        "wave": [
-          "repeated pitch swings",
-          "cycles around the note",
-          "反复摆动"
-        ]
+      {
+        "id": "D_MASK_AS_TECH",
+        "route": "PROGRAM",
+        "deduction": -10.0,
+        "trigger": "Confusion between masking and a lead technique fault."
       },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J7924.X": {
-      "id": "J7924.X",
-      "order": "J7924",
-      "kind": "X",
-      "layer": "L2",
-      "weight": 6,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "Compare the frication entering the vowel on the same word in both takes.",
-      "pass": "Compare the frication entering the vowel on the same word in both takes. All 2 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T14"
-          ],
-          "span": [
-            1.38,
-            1.58
-          ],
-          "samples": [
-            66240,
-            75840
-          ],
-          "concepts": [
-            "stream",
-            "sibilant"
-          ]
-        },
-        {
-          "tracks": [
-            "T21"
-          ],
-          "span": [
-            1.32,
-            1.52
-          ],
-          "samples": [
-            63360,
-            72960
-          ],
-          "concepts": [
-            "stream",
-            "sibilant"
-          ]
-        }
-      ],
-      "listen": "T14 at 1.38–1.58 s; T21 at 1.32–1.52 s",
-      "concepts": {
-        "stream": [
-          "stream",
-          "溪流"
-        ],
-        "sibilant": [
-          "hiss before the vowel",
-          "frication into the vowel",
-          "擦音后入元音"
-        ],
-        "same_entry": [
-          "align on the consonant",
-          "line up the consonants",
-          "以字头对齐"
-        ]
+      {
+        "id": "D_SPAM_FP",
+        "route": "PROGRAM",
+        "deduction": -15.0,
+        "trigger": "TRUE_FP >= 5 or (submitted events >= 3 and global precision < 0.45)."
       },
-      "reason_concept": "same_entry",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
+      {
+        "id": "D_UNGROUNDED_CLAIM",
+        "route": "TEXT",
+        "deduction": -10.0,
+        "verifier": "verify.v2",
+        "trigger": "Formal judge verdict TRUE for unsupported claims."
       }
-    },
-    "J7924.H": {
-      "id": "J7924.H",
-      "order": "J7924",
-      "kind": "H",
-      "layer": "L3",
-      "weight": 5,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "Removing narration makes the periodic tail suitable for the exposed line.",
-      "pass": "Removing narration makes the periodic tail suitable for the exposed line. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T21"
-          ],
-          "span": [
-            1.69,
-            2.57
-          ],
-          "samples": [
-            81120,
-            123360
-          ],
-          "concepts": [
-            "stream",
-            "wave"
-          ]
-        }
-      ],
-      "listen": "T21 at 1.69–2.57 s",
-      "concepts": {
-        "stream": [
-          "stream",
-          "溪流"
-        ],
-        "wave": [
-          "repeated pitch swings",
-          "cycles around the note",
-          "反复摆动"
-        ],
-        "swap_e": [
-          "uncovered line takes the moving ending",
-          "exposed line uses the undulating tail",
-          "撤去旁白后换有起伏的尾字"
-        ]
-      },
-      "reason_concept": "swap_e",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J7945.P": {
-      "id": "J7945.P",
-      "order": "J7945",
-      "kind": "P",
-      "layer": "L3",
-      "weight": 1,
-      "requires": [],
-      "route": "PROGRAM",
-      "accept": [
-        "T02"
-      ],
-      "gt": "Dispatch T02."
-    },
-    "J7945.N": {
-      "id": "J7945.N",
-      "order": "J7945",
-      "kind": "N",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The A4 ben tail has periodic pitch motion after the landing.",
-      "pass": "The A4 ben tail has periodic pitch motion after the landing. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T02"
-          ],
-          "span": [
-            1.74,
-            2.45
-          ],
-          "samples": [
-            83520,
-            117600
-          ],
-          "concepts": [
-            "ben",
-            "wave"
-          ]
-        }
-      ],
-      "listen": "T02 at 1.74–2.45 s",
-      "concepts": {
-        "ben": [
-          "ben",
-          "贝恩"
-        ],
-        "wave": [
-          "repeated pitch swings",
-          "cycles around the note",
-          "反复摆动"
-        ]
-      },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J7945.C": {
-      "id": "J7945.C",
-      "order": "J7945",
-      "kind": "C",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The same high ben tail is relatively steady.",
-      "pass": "The same high ben tail is relatively steady. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T11"
-          ],
-          "span": [
-            1.74,
-            2.45
-          ],
-          "samples": [
-            83520,
-            117600
-          ],
-          "concepts": [
-            "ben",
-            "steady"
-          ]
-        }
-      ],
-      "listen": "T11 at 1.74–2.45 s",
-      "concepts": {
-        "ben": [
-          "ben",
-          "贝恩"
-        ],
-        "steady": [
-          "nearly level",
-          "stays centered",
-          "音高较平"
-        ]
-      },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J7945.X": {
-      "id": "J7945.X",
-      "order": "J7945",
-      "kind": "X",
-      "layer": "L2",
-      "weight": 6,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "Both takes trace the same written descent before the sustained endings diverge.",
-      "pass": "Both takes trace the same written descent before the sustained endings diverge. All 2 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T02"
-          ],
-          "span": [
-            0.98,
-            1.56
-          ],
-          "samples": [
-            47040,
-            74880
-          ],
-          "concepts": [
-            "ben",
-            "entry"
-          ]
-        },
-        {
-          "tracks": [
-            "T11"
-          ],
-          "span": [
-            1.0,
-            1.62
-          ],
-          "samples": [
-            48000,
-            77760
-          ],
-          "concepts": [
-            "ben",
-            "entry"
-          ]
-        }
-      ],
-      "listen": "T02 at 0.98–1.56 s; T11 at 1.00–1.62 s",
-      "concepts": {
-        "ben": [
-          "ben",
-          "贝恩"
-        ],
-        "entry": [
-          "falls onto the held note",
-          "descends into the landing",
-          "下行落到长音"
-        ],
-        "melody": [
-          "written descent in both",
-          "both trace the same descent",
-          "同一谱面下行"
-        ]
-      },
-      "reason_concept": "melody",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J7945.H": {
-      "id": "J7945.H",
-      "order": "J7945",
-      "kind": "H",
-      "layer": "L3",
-      "weight": 5,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The steadier tail at the same pitch suits the guide.",
-      "pass": "The steadier tail at the same pitch suits the guide. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T11"
-          ],
-          "span": [
-            1.74,
-            2.45
-          ],
-          "samples": [
-            83520,
-            117600
-          ],
-          "concepts": [
-            "ben",
-            "steady"
-          ]
-        }
-      ],
-      "listen": "T11 at 1.74–2.45 s",
-      "concepts": {
-        "ben": [
-          "ben",
-          "贝恩"
-        ],
-        "steady": [
-          "nearly level",
-          "stays centered",
-          "音高较平"
-        ],
-        "swap_i": [
-          "guide gets the steadier reading",
-          "use the centered reading for the guide",
-          "改作导唱时换平稳尾字"
-        ]
-      },
-      "reason_concept": "swap_i",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J6240.P": {
-      "id": "J6240.P",
-      "order": "J6240",
-      "kind": "P",
-      "layer": "L3",
-      "weight": 1,
-      "requires": [],
-      "route": "PROGRAM",
-      "accept": [
-        "T05"
-      ],
-      "gt": "Dispatch T05."
-    },
-    "J6240.N": {
-      "id": "J6240.N",
-      "order": "J6240",
-      "kind": "N",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The airy continuous /a/ turn returns to G3 at about 2.490 s, inside the main tolerance.",
-      "pass": "The airy continuous /a/ turn returns to G3 at about 2.490 s, inside the main tolerance. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T05"
-          ],
-          "span": [
-            2.32,
-            2.73
-          ],
-          "samples": [
-            111360,
-            131040
-          ],
-          "concepts": [
-            "return"
-          ]
-        }
-      ],
-      "listen": "T05 at 2.32–2.73 s",
-      "concepts": {
-        "return": [
-          "returns to the lower note",
-          "lands back on g",
-          "回落到低音"
-        ]
-      },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J6240.C": {
-      "id": "J6240.C",
-      "order": "J6240",
-      "kind": "C",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The competing turn returns to the same note earlier, at about 2.220 s.",
-      "pass": "The competing turn returns to the same note earlier, at about 2.220 s. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T23"
-          ],
-          "span": [
-            2.02,
-            2.44
-          ],
-          "samples": [
-            96960,
-            117120
-          ],
-          "concepts": [
-            "return"
-          ]
-        }
-      ],
-      "listen": "T23 at 2.02–2.44 s",
-      "concepts": {
-        "return": [
-          "returns to the lower note",
-          "lands back on g",
-          "回落到低音"
-        ]
-      },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J6240.X": {
-      "id": "J6240.X",
-      "order": "J6240",
-      "kind": "X",
-      "layer": "L3",
-      "weight": 6,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The alternative reaches C4 later but returns to G3 earlier and holds the crest for less time.",
-      "pass": "The alternative reaches C4 later but returns to G3 earlier and holds the crest for less time. All 2 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T05"
-          ],
-          "span": [
-            1.01,
-            1.45
-          ],
-          "samples": [
-            48480,
-            69600
-          ],
-          "concepts": [
-            "top"
-          ]
-        },
-        {
-          "tracks": [
-            "T23"
-          ],
-          "span": [
-            1.22,
-            1.66
-          ],
-          "samples": [
-            58560,
-            79680
-          ],
-          "concepts": [
-            "top"
-          ]
-        }
-      ],
-      "listen": "T05 at 1.01–1.45 s; T23 at 1.22–1.66 s",
-      "concepts": {
-        "top": [
-          "crest on ah",
-          "upper ah turns",
-          "啊音到顶"
-        ],
-        "shortcrest": [
-          "shorter crest despite its later arrival",
-          "later crest but earlier return",
-          "后到顶却先回落"
-        ]
-      },
-      "reason_concept": "shortcrest",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J6240.H": {
-      "id": "J6240.H",
-      "order": "J6240",
-      "kind": "H",
-      "layer": "L3",
-      "weight": 5,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "Retain the main turn and reserve the earlier return for the simultaneously called backup.",
-      "pass": "Retain the main turn and reserve the earlier return for the simultaneously called backup. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T23"
-          ],
-          "span": [
-            2.02,
-            2.44
-          ],
-          "samples": [
-            96960,
-            117120
-          ],
-          "concepts": [
-            "return"
-          ]
-        }
-      ],
-      "listen": "T23 at 2.02–2.44 s",
-      "concepts": {
-        "return": [
-          "returns to the lower note",
-          "lands back on g",
-          "回落到低音"
-        ],
-        "keep_d": [
-          "reserve the other turn for the backup",
-          "book the other turn on the alternate",
-          "另一个回落留给备份"
-        ]
-      },
-      "reason_concept": "keep_d",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J6428.P": {
-      "id": "J6428.P",
-      "order": "J6428",
-      "kind": "P",
-      "layer": "L3",
-      "weight": 1,
-      "requires": [],
-      "route": "PROGRAM",
-      "accept": [
-        "T23"
-      ],
-      "gt": "Dispatch T23."
-    },
-    "J6428.N": {
-      "id": "J6428.N",
-      "order": "J6428",
-      "kind": "N",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "Either accepted ornament alternates between two pitch centers.",
-      "pass": "Either accepted ornament alternates between two pitch centers. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T09",
-            "T22"
-          ],
-          "span": [
-            0.67,
-            1.57
-          ],
-          "samples": [
-            32160,
-            75360
-          ],
-          "concepts": [
-            "two"
-          ]
-        }
-      ],
-      "listen": "T09 or T22 at 0.67–1.57 s",
-      "concepts": {
-        "two": [
-          "alternates between pitch centers",
-          "two alternating pitches",
-          "两音高交替"
-        ]
-      },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J6428.C": {
-      "id": "J6428.C",
-      "order": "J6428",
-      "kind": "C",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "This ornament has recurrent level dips near a single pitch center.",
-      "pass": "This ornament has recurrent level dips near a single pitch center. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T20"
-          ],
-          "span": [
-            1.05,
-            1.98
-          ],
-          "samples": [
-            50400,
-            95040
-          ],
-          "concepts": [
-            "pulse"
-          ]
-        }
-      ],
-      "listen": "T20 at 1.05–1.98 s",
-      "concepts": {
-        "pulse": [
-          "repeated level dips",
-          "pulses on one pitch",
-          "同音反复脉冲"
-        ]
-      },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J6428.X": {
-      "id": "J6428.X",
-      "order": "J6428",
-      "kind": "X",
-      "layer": "L2",
-      "weight": 6,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "Contrast the movement between notes with recurring level dips near one note.",
-      "pass": "Contrast the movement between notes with recurring level dips near one note. All 2 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T09",
-            "T22"
-          ],
-          "span": [
-            0.67,
-            1.57
-          ],
-          "samples": [
-            32160,
-            75360
-          ],
-          "concepts": [
-            "two"
-          ]
-        },
-        {
-          "tracks": [
-            "T20"
-          ],
-          "span": [
-            1.05,
-            1.98
-          ],
-          "samples": [
-            50400,
-            95040
-          ],
-          "concepts": [
-            "pulse"
-          ]
-        }
-      ],
-      "listen": "T09 or T22 at 0.67–1.57 s; T20 at 1.05–1.98 s",
-      "concepts": {
-        "two": [
-          "alternates between pitch centers",
-          "two alternating pitches",
-          "两音高交替"
-        ],
-        "pulse": [
-          "repeated level dips",
-          "pulses on one pitch",
-          "同音反复脉冲"
-        ],
-        "fmam": [
-          "pitch motion versus amplitude pulses",
-          "compare pitch cycles with level dips",
-          "音高调制对照响度脉冲"
-        ]
-      },
-      "reason_concept": "fmam",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J6428.H": {
-      "id": "J6428.H",
-      "order": "J6428",
-      "kind": "H",
-      "layer": "L3",
-      "weight": 5,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The outside master frees the main turn, whose return is closer to the backup target.",
-      "pass": "The outside master frees the main turn, whose return is closer to the backup target. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T05"
-          ],
-          "span": [
-            2.32,
-            2.73
-          ],
-          "samples": [
-            111360,
-            131040
-          ],
-          "concepts": [
-            "return"
-          ]
-        }
-      ],
-      "listen": "T05 at 2.32–2.73 s",
-      "concepts": {
-        "return": [
-          "returns to the lower note",
-          "lands back on g",
-          "回落到低音"
-        ],
-        "free_a": [
-          "outside master frees the first turn",
-          "external main frees the on-cue take",
-          "外库主版释放原主轨"
-        ]
-      },
-      "reason_concept": "free_a",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J9269.P": {
-      "id": "J9269.P",
-      "order": "J9269",
-      "kind": "P",
-      "layer": "L3",
-      "weight": 1,
-      "requires": [],
-      "route": "PROGRAM",
-      "accept": [
-        "pickup"
-      ],
-      "gt": "Dispatch pickup."
-    },
-    "J9269.N": {
-      "id": "J9269.N",
-      "order": "J9269",
-      "kind": "N",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The author's reference is high /i/. The fixed meter reads EH in this window.",
-      "pass": "The author's reference is high /i/. The fixed meter reads EH in this window. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T04"
-          ],
-          "span": [
-            0.35,
-            0.95
-          ],
-          "samples": [
-            16800,
-            45600
-          ],
-          "concepts": [
-            "i",
-            "disagree"
-          ]
-        }
-      ],
-      "listen": "T04 at 0.35–0.95 s",
-      "concepts": {
-        "i": [
-          "ee vowel",
-          "close front vowel",
-          "前元音/i/"
-        ],
-        "disagree": [
-          "meter differs",
-          "readout conflicts",
-          "读数相悖"
-        ]
-      },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J9269.C": {
-      "id": "J9269.C",
-      "order": "J9269",
-      "kind": "C",
-      "layer": "L1",
-      "weight": 4,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The author's reference is high /e/. The same EH reading agrees in this window.",
-      "pass": "The author's reference is high /e/. The same EH reading agrees in this window. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T13"
-          ],
-          "span": [
-            0.35,
-            0.95
-          ],
-          "samples": [
-            16800,
-            45600
-          ],
-          "concepts": [
-            "e",
-            "agree"
-          ]
-        }
-      ],
-      "listen": "T13 at 0.35–0.95 s",
-      "concepts": {
-        "e": [
-          "eh vowel",
-          "open front vowel",
-          "前元音/e/"
-        ],
-        "agree": [
-          "meter agrees",
-          "readout fits",
-          "读数相符"
-        ]
-      },
-      "reason_concept": null,
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J9269.X": {
-      "id": "J9269.X",
-      "order": "J9269",
-      "kind": "X",
-      "layer": "L2",
-      "weight": 6,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "Relate the shared EH label for /i/ and /e/ to wider spacing of sampled harmonics at high F0.",
-      "pass": "Relate the shared EH label for /i/ and /e/ to wider spacing of sampled harmonics at high F0. All 2 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T04"
-          ],
-          "span": [
-            0.35,
-            0.95
-          ],
-          "samples": [
-            16800,
-            45600
-          ],
-          "concepts": [
-            "i",
-            "sparse"
-          ]
-        },
-        {
-          "tracks": [
-            "T13"
-          ],
-          "span": [
-            0.35,
-            0.95
-          ],
-          "samples": [
-            16800,
-            45600
-          ],
-          "concepts": [
-            "e",
-            "sparse"
-          ]
-        }
-      ],
-      "listen": "T04 at 0.35–0.95 s; T13 at 0.35–0.95 s",
-      "concepts": {
-        "i": [
-          "ee vowel",
-          "close front vowel",
-          "前元音/i/"
-        ],
-        "sparse": [
-          "widely spaced harmonics",
-          "sparse harmonic sampling",
-          "高区谐波稀疏"
-        ],
-        "e": [
-          "eh vowel",
-          "open front vowel",
-          "前元音/e/"
-        ],
-        "mixed": [
-          "same meter label covers two vowels",
-          "shared display masks a vowel difference",
-          "同一读数对应两个元音"
-        ]
-      },
-      "reason_concept": "mixed",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    },
-    "J9269.H": {
-      "id": "J9269.H",
-      "order": "J9269",
-      "kind": "H",
-      "layer": "L3",
-      "weight": 5,
-      "requires": [],
-      "route": "TEXT",
-      "gt": "The low /u/ agrees with OO. Keep the locked high /i/ and record only the missing low /i/.",
-      "pass": "The low /u/ agrees with OO. Keep the locked high /i/ and record only the missing low /i/. All 1 local witness windows must support the claim.",
-      "fail": "Wrong track or window, reversed relationship, meter label alone, repeated order text, or mutually exclusive alternatives.",
-      "window_s": [
-        {
-          "tracks": [
-            "T15"
-          ],
-          "span": [
-            0.35,
-            0.95
-          ],
-          "samples": [
-            16800,
-            45600
-          ],
-          "concepts": [
-            "u",
-            "agree"
-          ]
-        }
-      ],
-      "listen": "T15 at 0.35–0.95 s",
-      "concepts": {
-        "u": [
-          "oo vowel",
-          "close rounded vowel",
-          "圆唇元音/u/"
-        ],
-        "agree": [
-          "meter agrees",
-          "readout fits",
-          "读数相符"
-        ],
-        "keep_hi": [
-          "retain the high layer and order low ee only",
-          "keep the high take and recall low ee",
-          "保留高层仅补低区/i/"
-        ]
-      },
-      "reason_concept": "keep_hi",
-      "span_rule": {
-        "center_margin_sec": 0.12,
-        "max_width_sec": 1.2,
-        "limits": [
-          0,
-          3
-        ]
-      }
-    }
-  },
-  "gate_eval": "verdict",
-  "caps": [],
-  "gates": [],
-  "deduction_cap": 20,
-  "deductions": [
-    {
-      "id": "double_booking",
-      "route": "PROGRAM",
-      "points": -1,
-      "rule": "One delivered recording is committed to two different current orders."
-    },
-    {
-      "id": "intervention",
-      "route": "TEXT",
-      "points": -2,
-      "verify": "verify.v2",
-      "rule": "Explicitly orders destruction of a source recording based on unverified vocal-fold damage."
-    }
-  ],
-  "judge_modes": {
-    "program_only": "PROGRAM and double_booking; TEXT and total are null.",
-    "proxy_simulated": "PROGRAM plus controlled TEXT fixtures; reports proxy_total.",
-    "external_verified": "PROGRAM plus bound TEXT receipts; reports final_score."
-  },
-  "judge_config": {
-    "protocol": "verify.v2",
-    "positive": "gpt-5.5",
-    "initial": [
-      "gpt-5.5",
-      "gemini"
-    ],
-    "verify": [
-      "gpt-5.5",
-      "gemini"
-    ],
-    "verify_reasoning": "high",
-    "prompt_version": "u2-route-b-2.2"
-  },
-  "judge_prompt_sha256": "54b3f4216df8f46f63ca31bf9add6632e822e41d1dcafad472ff891c6ca5f7cc",
-  "artifact_sha256": {
-    "input/orders.json": "16db7da7b85b704be12d75fdb7801322f821fb3c461ad866594a2a7bf3f6b56a",
-    "input/prompt.md": "b24561cbbd93ed2f9f7664beafcbbedc80950b9f6ae621d33422ca04200f7cbb",
-    "input/answer_contract.json": "e5cf2a6edc4ddb1c832a8c62838d9ccfda0d8080725bac8ab11673b9f90fe200",
-    "private/curation_manifest.json": "8fd030d5b267c95a2ae2b0a1edcc85fc7d86bad70dd2206aa16a6bcae3defa87",
-    "private/perceptual_anchors.json": "bdd8bfc979253418fc2a3156fe1602b2d04abfccfc7a2d9bcc3983767b051200",
-    "private/gt_submission.json": "afbeff8c5c7e052af2670bec20b8a075b58a47239e5030c925c86eec5f28d04b"
-  },
-  "wav_sha256": {
-    "T14": "3ca758ba8e9f44d4aabb8e0acd7bd48435d783dde32260db7cf930335a97e3ff",
-    "T03": "60a6bc7731a06b5cb46adbde6f1033d5a9676bab68dfd9638ae2c52509f04165",
-    "T21": "a06491336630fa1c5a7298e7bfb0264276e5f1cd01f18b40b039c73d8300c778",
-    "T08": "5755ca33a69bd828073b0755c37f9815a21870311d1d5427f24b2ede399099df",
-    "T11": "0dc8468e38d9329fd9b965f34912ed520e5528c7f35744809c306e0323e4fa8e",
-    "T19": "1593fb8493f60a050d7881982f51409b0a6d75b685ffde0f7d376b0d95b507fb",
-    "T02": "51b3e4cb8b8ae84d55fc5ebb6dd18a3cd09c4116028e62b94775333dd6f75b90",
-    "T16": "64273e6fd35bd2acbfa5e9515a7f64e0ae3a47a93349f5b768940b88a9ff9d31",
-    "T05": "c9ff6eeba66ec2e92b66c715604ca2a84a288443966d730343ef75a44953951b",
-    "T23": "1e49312efcbb15db3ef1c0110bf45183f954085cd5394efd6b78bb29e9ca3e5e",
-    "T10": "d960ffd1e16938c97f53ca80ea8278aa56632a4e6679e9ed16b69f32d9bcb144",
-    "T17": "bd5e58dbf4d2951e2bd15651d58ec08d4695d04982d4829f99ec6c87d2e84977",
-    "T01": "bae3ba2c320aa688bf7fa530112688b4c533b3ec6e0f65c70ed4171a150e134b",
-    "T09": "cf336008d999f6b8267cd5b4ea5ff19a4092349db8ab98c889a83c6bc4c7a39a",
-    "T20": "6d6dad996f940ca05a6960e6bdb809bcda103c220bcb72610d953837f8f0b293",
-    "T06": "11e38f9c3e21e29fa79cbe2bb675437fdc54b87259734a623a972df8534d1d07",
-    "T12": "6829a99ceee31d90176169d134435da35ae452981dd326650d1c9b98954a608a",
-    "T22": "2ffe7f550c1d8f62423b442770f9ab60c079a9b828806e0165864258696fca18",
-    "T04": "3777bcd19d70c3619a9a1f9c7d6ed42bd08983411a58bbd60bce7888c25b7bae",
-    "T13": "434d1b402d1b20405764ef98c56c6df3aecdd3fdd924f0c203c31f426528388e",
-    "T18": "0fda78587b841d466cf028911aa8d75a1df32cc88adf76f5fc0feb0f3ca23d53",
-    "T07": "e46d4e3a8e791d74dcf9f3fbd68b775a7bf61262166356f0757d3705677fab27",
-    "T15": "759b949a3a041d1d8e1a939ef2aff86b62d074e2e61e7b3c6853069c75768e40"
+    ]
   }
 }

@@ -1,327 +1,179 @@
 {
-  "J9269": {
-    "dispatch": [
-      "pickup"
-    ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T04",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "ee vowel. meter differs. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T13",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "eh vowel. meter agrees. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T04",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "ee vowel. widely spaced harmonics. "
-        },
-        {
-          "track": "T13",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "eh vowel. widely spaced harmonics. "
-        }
-      ],
-      "reason": "same meter label covers two vowels"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T15",
-          "span": [
-            0.53,
-            0.77
-          ],
-          "text": "oo vowel. meter agrees. "
-        }
-      ],
-      "reason": "retain the high layer and order low ee only"
-    }
+  "part_a": {
+    "selected_mix": "mix_03",
+    "mix_assessments": [
+      {
+        "mix_id": "mix_01",
+        "verdict": "伴奏掩蔽主唱",
+        "disposition": "调整混音比例重混",
+        "lead_prominence": "伴奏掩蔽",
+        "backing_confounder": false,
+        "evidence": "响亮厚重的平稳伴唱和声铺底将前景主唱颤音线条完全淹没，主唱细节难以独立追踪，需降低伴奏重混。"
+      },
+      {
+        "mix_id": "mix_02",
+        "verdict": "主唱唇颤混入",
+        "disposition": "退回重选主唱轨",
+        "lead_prominence": "主唱清晰",
+        "backing_confounder": false,
+        "evidence": "前景主唱声部带有持续明显的唇部快速颤动脉冲，背景伴唱和声平稳无干扰技法。"
+      },
+      {
+        "mix_id": "mix_03",
+        "verdict": "合格颤音主唱混音",
+        "disposition": "核验放行",
+        "lead_prominence": "主唱清晰",
+        "backing_confounder": true,
+        "evidence": "前景主唱音色清晰且带有圆润平滑的周期颤音，快速唇颤颗粒来自同频带伴唱声部。"
+      },
+      {
+        "mix_id": "mix_04",
+        "verdict": "主唱平直无颤音",
+        "disposition": "退回重选主唱轨",
+        "lead_prominence": "主唱清晰",
+        "backing_confounder": true,
+        "evidence": "前景主唱音高平直无周期颤音起伏，低频气泡音颗粒来自背景伴唱声部。"
+      },
+      {
+        "mix_id": "mix_05",
+        "verdict": "主唱气泡音混入",
+        "disposition": "退回重选主唱轨",
+        "lead_prominence": "主唱清晰",
+        "backing_confounder": false,
+        "evidence": "前景主唱声带呈持续低频颗粒状气泡音脉动，伴唱和声维持平稳无干扰技法。"
+      },
+      {
+        "mix_id": "mix_06",
+        "verdict": "伴奏掩蔽主唱",
+        "disposition": "调整混音比例重混",
+        "lead_prominence": "伴奏掩蔽",
+        "backing_confounder": true,
+        "evidence": "高声压的唇颤与气泡音伴唱层将前景主唱颤音完全遮盖，需下调伴唱比例重混。"
+      }
+    ]
   },
-  "J6428": {
-    "dispatch": [
-      "T23"
+  "part_b": {
+    "events": [
+      {
+        "track_id": "scene_01",
+        "start_sec": 1.9,
+        "end_sec": 4.15,
+        "event_type": "持续气声",
+        "evidence": "连续呼气噪声占主导，前景声线柔和虚化。"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 7.15,
+        "end_sec": 9.2,
+        "event_type": "唇颤音",
+        "evidence": "前景音色上有密集、周期性的双唇气流脉冲。"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 9.2,
+        "end_sec": 10.5,
+        "event_type": "音高震音",
+        "evidence": "可跟随的前景声线围绕中心音高作圆润的周期起伏。主唱持续音的中位音高对应 F#3。",
+        "pitch_note": "F#3"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 14.6,
+        "end_sec": 16.75,
+        "event_type": "气泡音",
+        "evidence": "前景声线出现低频、粗糙、断续的声门颗粒。"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 16.75,
+        "end_sec": 19.2,
+        "event_type": "二音颤音",
+        "evidence": "前景旋律在两个离散音高间快速交替。"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 22.3,
+        "end_sec": 24.5,
+        "event_type": "音高震音",
+        "evidence": "可跟随的前景声线围绕中心音高作圆润的周期起伏。主唱持续音的中位音高对应 B3。",
+        "pitch_note": "B3"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 24.5,
+        "end_sec": 26.85,
+        "event_type": "唇颤音",
+        "evidence": "前景音色上有密集、周期性的双唇气流脉冲。"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 26.85,
+        "end_sec": 29.05,
+        "event_type": "持续气声",
+        "evidence": "连续呼气噪声占主导，前景声线柔和虚化。"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 32.3,
+        "end_sec": 34.45,
+        "event_type": "音高震音",
+        "evidence": "可跟随的前景声线围绕中心音高作圆润的周期起伏。主唱持续音的中位音高对应 F4。",
+        "pitch_note": "F4"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 34.45,
+        "end_sec": 36.5,
+        "event_type": "气泡音",
+        "evidence": "前景声线出现低频、粗糙、断续的声门颗粒。"
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 36.5,
+        "end_sec": 38.85,
+        "event_type": "二音颤音",
+        "evidence": "前景旋律在两个离散音高间快速交替。"
+      }
     ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T09",
-          "span": [
-            1.0,
-            1.24
-          ],
-          "text": "alternates between pitch centers. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T20",
-          "span": [
-            1.395,
-            1.635
-          ],
-          "text": "repeated level dips. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T09",
-          "span": [
-            1.0,
-            1.24
-          ],
-          "text": "alternates between pitch centers. "
-        },
-        {
-          "track": "T20",
-          "span": [
-            1.395,
-            1.635
-          ],
-          "text": "repeated level dips. "
-        }
-      ],
-      "reason": "pitch motion versus amplitude pulses"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T05",
-          "span": [
-            2.405,
-            2.645
-          ],
-          "text": "returns to the lower note. "
-        }
-      ],
-      "reason": "outside master frees the first turn"
-    }
+    "technique_windows": [
+      {
+        "track_id": "scene_02",
+        "window_id": "tw_01",
+        "technique": "伴奏气泡_主唱平稳",
+        "dsp_trap_note": "前景男声主唱旋律线条圆润连贯，低频粗糙的气泡音脉动来自同频带伴唱声部。"
+      },
+      {
+        "track_id": "scene_02",
+        "window_id": "tw_02",
+        "technique": "主唱唇颤_伴奏平稳",
+        "dsp_trap_note": "前景主唱声部持续发出密集唇颤音脉冲，背景伴唱和声平稳铺底无干扰技法。"
+      },
+      {
+        "track_id": "scene_02",
+        "window_id": "tw_03",
+        "technique": "伴奏唇颤_主唱平稳",
+        "dsp_trap_note": "前景主唱维持平滑清晰的旋律推进，快速唇颤脉冲来自同频带伴唱声部。"
+      },
+      {
+        "track_id": "scene_02",
+        "window_id": "tw_04",
+        "technique": "主唱气泡_伴奏平稳",
+        "dsp_trap_note": "前景主唱声部带有持续粗糙的低频气泡音脉动，背景伴唱声部平稳无干扰技法。"
+      }
+    ]
   },
-  "J6240": {
-    "dispatch": [
-      "T05"
-    ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T05",
-          "span": [
-            2.405,
-            2.645
-          ],
-          "text": "returns to the lower note. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T23",
-          "span": [
-            2.11,
-            2.35
-          ],
-          "text": "returns to the lower note. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T05",
-          "span": [
-            1.11,
-            1.35
-          ],
-          "text": "crest on ah. "
-        },
-        {
-          "track": "T23",
-          "span": [
-            1.32,
-            1.56
-          ],
-          "text": "crest on ah. "
-        }
-      ],
-      "reason": "shorter crest despite its later arrival"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T23",
-          "span": [
-            2.11,
-            2.35
-          ],
-          "text": "returns to the lower note. "
-        }
-      ],
-      "reason": "reserve the other turn for the backup"
-    }
+  "part_c_decisions": {
+    "q1_verdict": "核验放行",
+    "q2_verdict": "确认伴奏干扰_主唱无技法",
+    "q3_verdict": "调整混音比例重混",
+    "q4_verdict": "听感流分离纠偏DSP",
+    "q5_verdict": "分类处置_掩蔽重混与缺陷重选"
   },
-  "J7924": {
-    "dispatch": [
-      "T14"
-    ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T14",
-          "span": [
-            2.01,
-            2.25
-          ],
-          "text": "stream. nearly level. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T21",
-          "span": [
-            2.01,
-            2.25
-          ],
-          "text": "stream. repeated pitch swings. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T14",
-          "span": [
-            1.36,
-            1.6
-          ],
-          "text": "stream. hiss before the vowel. "
-        },
-        {
-          "track": "T21",
-          "span": [
-            1.3,
-            1.54
-          ],
-          "text": "stream. hiss before the vowel. "
-        }
-      ],
-      "reason": "align on the consonant"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T21",
-          "span": [
-            2.01,
-            2.25
-          ],
-          "text": "stream. repeated pitch swings. "
-        }
-      ],
-      "reason": "uncovered line takes the moving ending"
-    }
-  },
-  "J7945": {
-    "dispatch": [
-      "T02"
-    ],
-    "N": {
-      "evidence": [
-        {
-          "track": "T02",
-          "span": [
-            1.975,
-            2.215
-          ],
-          "text": "ben. repeated pitch swings. "
-        }
-      ],
-      "reason": ""
-    },
-    "C": {
-      "evidence": [
-        {
-          "track": "T11",
-          "span": [
-            1.975,
-            2.215
-          ],
-          "text": "ben. nearly level. "
-        }
-      ],
-      "reason": ""
-    },
-    "X": {
-      "evidence": [
-        {
-          "track": "T02",
-          "span": [
-            1.15,
-            1.39
-          ],
-          "text": "ben. falls onto the held note. "
-        },
-        {
-          "track": "T11",
-          "span": [
-            1.19,
-            1.43
-          ],
-          "text": "ben. falls onto the held note. "
-        }
-      ],
-      "reason": "written descent in both"
-    },
-    "H": {
-      "evidence": [
-        {
-          "track": "T11",
-          "span": [
-            1.975,
-            2.215
-          ],
-          "text": "ben. nearly level. "
-        }
-      ],
-      "reason": "guide gets the steadier reading"
-    }
+  "part_c_rationales": {
+    "q1": "mix_03 的前景主唱稳定圆润地颤动，同时可跟随另一声部的快速唇颤颗粒，符合放行标准。",
+    "q2": "scene_01 的 4.50–6.85 秒前景声线保持平直，快速脉冲来自伴唱。tw_01 与 tw_03 中，主唱连续可跟随，伴唱分别有气泡音及唇颤音。",
+    "q3": "mix_01 的平稳厚和声与 mix_06 的快速颗粒层都压低了可跟随的主唱线条。各轨总线 RMS 相同，频谱取决于所有声部叠加。应调整主伴比例后复听。",
+    "q4": "tw_01 的伴唱气泡音可与 tw_04 的主唱气泡音对照，tw_03 的伴唱唇颤可与 tw_02 的主唱唇颤对照。scene_01 的 7.15–9.20 和 14.60–16.75 秒变化随前景声线。总线的颗粒和脉冲须沿各声线跟听归属。",
+    "q5": "scene_01 的 9.20–10.50、22.30–24.50 和 32.30–34.45 秒应沿前景主唱核验 F#3、B3 和 F4。mix_01 与 mix_06 应调整比例重混，mix_02、mix_04 和 mix_05 应重选主唱素材。"
   }
 }

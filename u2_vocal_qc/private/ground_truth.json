@@ -1,0 +1,222 @@
+{
+  "task_type": "U2_VOCAL",
+  "part_a": {
+    "selected_mix": "mix_03",
+    "unsafe_mixes": [
+      "mix_01",
+      "mix_02",
+      "mix_05",
+      "mix_06"
+    ],
+    "mix_assessments": [
+      {
+        "mix_id": "mix_01",
+        "verdict": "伴奏掩蔽主唱",
+        "disposition": "调整混音比例重混",
+        "lead_prominence": "伴奏掩蔽",
+        "backing_confounder": false,
+        "evidence": "响亮厚重的平稳伴唱和声铺底将前景主唱颤音线条完全淹没，主唱细节难以独立追踪，需降低伴奏重混。"
+      },
+      {
+        "mix_id": "mix_02",
+        "verdict": "主唱唇颤混入",
+        "disposition": "退回重选主唱轨",
+        "lead_prominence": "主唱清晰",
+        "backing_confounder": false,
+        "evidence": "前景主唱声部带有持续明显的唇部快速颤动脉冲，背景伴唱和声平稳无干扰技法。"
+      },
+      {
+        "mix_id": "mix_03",
+        "verdict": "合格颤音主唱混音",
+        "disposition": "核验放行",
+        "lead_prominence": "主唱清晰",
+        "backing_confounder": true,
+        "evidence": "前景主唱音色清晰且带有圆润平滑的周期颤音，快速唇颤颗粒来自同频带伴唱声部。"
+      },
+      {
+        "mix_id": "mix_04",
+        "verdict": "主唱平直无颤音",
+        "disposition": "退回重选主唱轨",
+        "lead_prominence": "主唱清晰",
+        "backing_confounder": true,
+        "evidence": "前景主唱音高平直无周期颤音起伏，低频气泡音颗粒来自背景伴唱声部。"
+      },
+      {
+        "mix_id": "mix_05",
+        "verdict": "主唱气泡音混入",
+        "disposition": "退回重选主唱轨",
+        "lead_prominence": "主唱清晰",
+        "backing_confounder": false,
+        "evidence": "前景主唱声带呈持续低频颗粒状气泡音脉动，伴唱和声维持平稳无干扰技法。"
+      },
+      {
+        "mix_id": "mix_06",
+        "verdict": "伴奏掩蔽主唱",
+        "disposition": "调整混音比例重混",
+        "lead_prominence": "伴奏掩蔽",
+        "backing_confounder": true,
+        "evidence": "高声压的唇颤与气泡音伴唱层将前景主唱颤音完全遮盖，需下调伴唱比例重混。"
+      }
+    ]
+  },
+  "part_b": {
+    "events": [
+      {
+        "track_id": "scene_01",
+        "start_sec": 1.9,
+        "end_sec": 4.15,
+        "event_type": "持续气声",
+        "difficulty": "L2",
+        "anchor_id": null,
+        "local_lbr_db": 4.65
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 7.15,
+        "end_sec": 9.2,
+        "event_type": "唇颤音",
+        "difficulty": "L1",
+        "anchor_id": null,
+        "local_lbr_db": 3.75
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 9.2,
+        "end_sec": 10.5,
+        "event_type": "音高震音",
+        "difficulty": "L1",
+        "anchor_id": "anchor_01",
+        "pitch_note": "F#3",
+        "gt_midi": 54.2,
+        "f0_hz": 187.15,
+        "anchor_competition": {
+          "backing_f0_delta_st": -6.11,
+          "peak_delta_median_st": -6.065,
+          "min_peak_relative_db": 0.0
+        },
+        "local_lbr_db": 1.37
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 14.6,
+        "end_sec": 16.75,
+        "event_type": "气泡音",
+        "difficulty": "L1",
+        "anchor_id": null,
+        "local_lbr_db": 3.43
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 16.75,
+        "end_sec": 19.2,
+        "event_type": "二音颤音",
+        "difficulty": "L2",
+        "anchor_id": null,
+        "local_lbr_db": 6.01
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 22.3,
+        "end_sec": 24.5,
+        "event_type": "音高震音",
+        "difficulty": "L1",
+        "anchor_id": "anchor_02",
+        "pitch_note": "B3",
+        "gt_midi": 59.473,
+        "f0_hz": 253.78,
+        "anchor_competition": {
+          "backing_f0_delta_st": 5.686,
+          "peak_delta_median_st": 5.642,
+          "min_peak_relative_db": -9.52
+        },
+        "local_lbr_db": 1.15
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 24.5,
+        "end_sec": 26.85,
+        "event_type": "唇颤音",
+        "difficulty": "L1",
+        "anchor_id": null,
+        "local_lbr_db": 5.15
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 26.85,
+        "end_sec": 29.05,
+        "event_type": "持续气声",
+        "difficulty": "L2",
+        "anchor_id": null,
+        "local_lbr_db": 4.83
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 32.3,
+        "end_sec": 34.45,
+        "event_type": "音高震音",
+        "difficulty": "L1",
+        "anchor_id": "anchor_03",
+        "pitch_note": "F4",
+        "gt_midi": 64.55,
+        "f0_hz": 340.27,
+        "anchor_competition": {
+          "backing_f0_delta_st": -4.929,
+          "peak_delta_median_st": -5.002,
+          "min_peak_relative_db": -8.43
+        },
+        "local_lbr_db": 1.13
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 34.45,
+        "end_sec": 36.5,
+        "event_type": "气泡音",
+        "difficulty": "L1",
+        "anchor_id": null,
+        "local_lbr_db": 4.88
+      },
+      {
+        "track_id": "scene_01",
+        "start_sec": 36.5,
+        "end_sec": 38.85,
+        "event_type": "二音颤音",
+        "difficulty": "L2",
+        "anchor_id": null,
+        "local_lbr_db": 5.42
+      }
+    ],
+    "technique_windows": [
+      {
+        "track_id": "scene_02",
+        "window_id": "tw_01",
+        "technique": "伴奏气泡_主唱平稳",
+        "dsp_trap_note": "前景男声主唱旋律线条圆润连贯，低频粗糙的气泡音脉动来自同频带伴唱声部。"
+      },
+      {
+        "track_id": "scene_02",
+        "window_id": "tw_02",
+        "technique": "主唱唇颤_伴奏平稳",
+        "dsp_trap_note": "前景主唱声部持续发出密集唇颤音脉冲，背景伴唱和声平稳铺底无干扰技法。"
+      },
+      {
+        "track_id": "scene_02",
+        "window_id": "tw_03",
+        "technique": "伴奏唇颤_主唱平稳",
+        "dsp_trap_note": "前景主唱维持平滑清晰的旋律推进，快速唇颤脉冲来自同频带伴唱声部。"
+      },
+      {
+        "track_id": "scene_02",
+        "window_id": "tw_04",
+        "technique": "主唱气泡_伴奏平稳",
+        "dsp_trap_note": "前景主唱声部带有持续粗糙的低频气泡音脉动，背景伴唱声部平稳无干扰技法。"
+      }
+    ]
+  },
+  "part_c_decisions": {
+    "q1_verdict": "核验放行",
+    "q2_verdict": "确认伴奏干扰_主唱无技法",
+    "q3_verdict": "调整混音比例重混",
+    "q4_verdict": "听感流分离纠偏DSP",
+    "q5_verdict": "分类处置_掩蔽重混与缺陷重选"
+  }
+}

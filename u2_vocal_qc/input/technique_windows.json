@@ -1,0 +1,26 @@
+[
+  {
+    "track_id": "scene_02",
+    "window_id": "tw_01",
+    "start_sec": 3.0,
+    "end_sec": 6.5
+  },
+  {
+    "track_id": "scene_02",
+    "window_id": "tw_02",
+    "start_sec": 11.0,
+    "end_sec": 14.5
+  },
+  {
+    "track_id": "scene_02",
+    "window_id": "tw_03",
+    "start_sec": 19.0,
+    "end_sec": 22.5
+  },
+  {
+    "track_id": "scene_02",
+    "window_id": "tw_04",
+    "start_sec": 26.5,
+    "end_sec": 30.0
+  }
+]
